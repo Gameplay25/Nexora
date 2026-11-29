@@ -67,3 +67,8 @@ add_executable(nexora_logical_test
     tests/logical_test.cpp
 )
 target_link_libraries(nexora_logical_test PRIVATE nexora_core)
+
+add_executable(nexora_compare_test
+    tests/compare_test.cpp
+)
+target_link_libraries(nexora_compare_test PRIVATE nexora_core)
