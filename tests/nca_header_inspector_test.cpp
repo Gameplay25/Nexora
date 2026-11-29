@@ -215,6 +215,117 @@ bool WriteFixture(
     return static_cast<bool>(output);
 }
 
+
+bool PrepareFsHeader(
+    NcaHeaderBuffer& header,
+    bool corrupt_hash
+) {
+    constexpr std::size_t FsHeaderOffset = 0x400;
+    constexpr std::size_t FsHashOffset = 0x280;
+    constexpr std::size_t FsSize = 0x200;
+
+    // FS Header version 2, PartitionFS, SHA-256,
+    // AES-CTR y sin metadata hash adicional.
+    header[FsHeaderOffset + 0] = 2;
+    header[FsHeaderOffset + 1] = 0;
+    header[FsHeaderOffset + 2] = 1;
+    header[FsHeaderOffset + 3] = 2;
+    header[FsHeaderOffset + 4] = 3;
+    header[FsHeaderOffset + 5] = 0;
+
+    std::array<std::uint8_t, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_size = 0;
+
+    if (EVP_Digest(
+            header.data() + FsHeaderOffset,
+            FsSize,
+            digest.data(),
+            &digest_size,
+            EVP_sha256(),
+            nullptr) != 1 ||
+        digest_size != 32) {
+        return false;
+    }
+
+    std::copy_n(
+        digest.begin(),
+        32,
+        header.begin() + FsHashOffset
+    );
+
+    if (corrupt_hash) {
+        header[FsHashOffset] ^= 0x80;
+    }
+
+    return true;
+}
+
+bool RunFsHeaderIntegrationTest(bool corrupt_hash) {
+    const NcaHeaderKey key = MakeKey();
+
+    NcaHeaderBuffer encrypted = MakePlainHeader("NCA3");
+
+    if (!PrepareFsHeader(encrypted, corrupt_hash) ||
+        !EncryptHeader(encrypted, key, NcaHeaderVersion::NCA3) ||
+        !WriteFixture(encrypted)) {
+        std::cout << "FALLO: preparacion FS Header\n";
+        return false;
+    }
+
+    FileReader reader;
+
+    if (!reader.Open(TestPath)) {
+        std::remove(TestPath);
+        std::cout << "FALLO: apertura fixture FS Header\n";
+        return false;
+    }
+
+    const auto result = InspectNcaHeader(
+        reader,
+        TestOffset,
+        TestNcaSize,
+        key
+    );
+
+    bool passed =
+        result.success &&
+        result.nca.valid &&
+        result.fs_headers.success &&
+        result.fs_headers.entries.size() == 1;
+
+    if (passed) {
+        const auto& entry = result.fs_headers.entries[0];
+
+        passed =
+            entry.section_index == 0 &&
+            entry.hash_valid == !corrupt_hash &&
+            entry.header.valid &&
+            entry.header.info.supported &&
+            entry.header.info.fs_type == NcaFsType::PartitionFs;
+    }
+
+    reader.Close();
+    std::remove(TestPath);
+
+    std::cout
+        << (passed ? "OK: " : "FALLO: ")
+        << (corrupt_hash
+            ? "integracion FS Header conserva diagnostico con hash incorrecto"
+            : "integracion FS Header con SHA-256 valido")
+        << '\n';
+
+    if (!passed) {
+        std::cout
+            << "  NCA success: " << result.success
+            << ", FS traversal: " << result.fs_headers.success
+            << ", entries: " << result.fs_headers.entries.size()
+            << ", error: " << result.error
+            << '\n';
+    }
+
+    return passed;
+}
+
 bool RunValidVersionTest(
     const char* name,
     const char* magic,
@@ -415,6 +526,8 @@ int main() {
         NcaHeaderVersion::NCA2
     );
 
+    passed &= RunFsHeaderIntegrationTest(false);
+    passed &= RunFsHeaderIntegrationTest(true);
     passed &= RunInvalidDistributionTest();
     passed &= RunShortRangeTest();
     passed &= RunOutsideFileTest();

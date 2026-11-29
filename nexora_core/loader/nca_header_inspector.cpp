@@ -61,6 +61,16 @@ NcaHeaderInspection InspectNcaHeader(
         return result;
     }
 
+    // La cabecera completa ya esta descifrada.
+    // Reutilizamos el mismo buffer para inspeccionar los FS Headers.
+    result.fs_headers = InspectNcaFsHeaders(
+        header,
+        result.nca.info
+    );
+
+    // success conserva su significado original:
+    // los metadatos principales del NCA son validos.
+    // fs_headers.success informa por separado si termino su recorrido.
     result.success = true;
     return result;
 }

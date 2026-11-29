@@ -1,6 +1,7 @@
 #pragma once
 
 #include "file_reader.h"
+#include "nca_fs_header_inspector.h"
 #include "nca_header_crypto.h"
 #include "nca_parser.h"
 
@@ -13,6 +14,7 @@ struct NcaHeaderInspection {
     bool success = false;
     NcaHeaderVersion version = NcaHeaderVersion::Unknown;
     NcaResult nca;
+    NcaFsHeaderInspectionResult fs_headers;
     std::string error;
 };
 
