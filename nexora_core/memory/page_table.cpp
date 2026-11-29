@@ -4,7 +4,14 @@
 
 namespace Nexora::Memory {
 
-PageTableManager::PageTableManager() {
+PageTableManager::PageTableManager(
+    std::uint8_t physical_address_bits
+)
+    : physical_address_bits_(physical_address_bits),
+      valid_configuration_(
+          physical_address_bits >= 32 &&
+          physical_address_bits <= 52
+      ) {
     root_table_ = CreateTable(PageTableLevel::Level0);
 }
 
@@ -89,11 +96,19 @@ bool PageTableManager::MapPage(
 ) {
     PageTable* table = GetTable(table_id);
 
-    if (table == nullptr ||
+    if (!valid_configuration_ ||
+        table == nullptr ||
         table->level != PageTableLevel::Level3 ||
         entry_index >= PageTableEntries ||
         (physical_address & PageOffsetMask) != 0 ||
         (!readable && !writable && !executable)) {
+        return false;
+    }
+
+    const std::uint64_t physical_limit =
+        1ULL << physical_address_bits_;
+
+    if (physical_address > physical_limit - PageSize) {
         return false;
     }
 
@@ -120,6 +135,10 @@ bool PageTableManager::Translate(
     bool write,
     bool execute
 ) const {
+    if (!valid_configuration_) {
+        return false;
+    }
+
     const bool sign_bit = (virtual_address & (1ULL << 47)) != 0;
     const std::uint64_t upper_bits = virtual_address >> 48;
 

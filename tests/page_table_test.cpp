@@ -96,6 +96,61 @@ int main() {
 
     std::cout << "Rechazo de direcciones no canonicas: OK\n";
 
+    if (!manager.MapPage(
+        l3, 0x168, 0x0000FFFFFFFFF000ULL,
+        true, true, true
+    )) return 31;
+
+    if (!manager.Translate(
+        0x0000001234568FFFULL, physical
+    )) return 32;
+
+    if (physical != 0x0000FFFFFFFFFFFFULL) return 33;
+
+    if (manager.MapPage(
+        l3, 0x169, 0x0001000000000000ULL,
+        true, true, true
+    )) return 34;
+
+    std::cout << "Limite fisico de 48 bits: OK\n";
+
+    PageTableManager manager40(40);
+
+    const auto r40 = manager40.RootTable();
+    const auto a40 = manager40.CreateTable(PageTableLevel::Level1);
+    const auto b40 = manager40.CreateTable(PageTableLevel::Level2);
+    const auto c40 = manager40.CreateTable(PageTableLevel::Level3);
+
+    if (!manager40.LinkTable(r40, 0, a40)) return 35;
+    if (!manager40.LinkTable(a40, 0, b40)) return 36;
+    if (!manager40.LinkTable(b40, 0, c40)) return 37;
+
+    if (!manager40.MapPage(
+        c40, 0, 0x000000FFFFFFF000ULL,
+        true, true, true
+    )) return 38;
+
+    if (!manager40.Translate(0xFFF, physical)) return 39;
+    if (physical != 0x000000FFFFFFFFFFULL) return 40;
+
+    if (manager40.MapPage(
+        c40, 1, 0x0000010000000000ULL,
+        true, true, true
+    )) return 41;
+
+    std::cout << "Limite fisico configurable de 40 bits: OK\n";
+
+    PageTableManager invalid_manager(24);
+
+    if (invalid_manager.Translate(0, physical)) return 42;
+
+    if (invalid_manager.MapPage(
+        invalid_manager.RootTable(), 0, 0,
+        true, true, true
+    )) return 43;
+
+    std::cout << "Rechazo de configuracion fisica invalida: OK\n";
+
     std::cout << "NEXORA PAGE TABLE: todas las pruebas superadas\n";
 
     return 0;

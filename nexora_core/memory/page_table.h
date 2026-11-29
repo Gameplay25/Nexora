@@ -48,7 +48,9 @@ struct PageTable {
 
 class PageTableManager {
 public:
-    PageTableManager();
+    explicit PageTableManager(
+        std::uint8_t physical_address_bits = 48
+    );
 
     PageTableId CreateTable(PageTableLevel level);
 
@@ -87,6 +89,9 @@ public:
 private:
     std::vector<PageTable> tables_;
     PageTableId root_table_ = InvalidPageTableId;
+
+    std::uint8_t physical_address_bits_;
+    bool valid_configuration_;
 };
 
 PageTableIndices DecodePageAddress(
