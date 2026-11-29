@@ -107,3 +107,8 @@ add_executable(nexora_move_wide_test
     tests/move_wide_test.cpp
 )
 target_link_libraries(nexora_move_wide_test PRIVATE nexora_core)
+
+add_executable(nexora_load_store_test
+    tests/load_store_test.cpp
+)
+target_link_libraries(nexora_load_store_test PRIVATE nexora_core)

@@ -196,6 +196,22 @@ DecodedInstruction ARM64Decoder::Decode(
         return result;
     }
 
+    // Integer load/store unsigned immediate.
+    if ((instruction & 0x3B000000U) == 0x39000000U &&
+        (instruction & 0x04000000U) == 0) {
+        const std::uint8_t size = static_cast<std::uint8_t>((instruction >> 30) & 3U);
+        const std::uint8_t operation = static_cast<std::uint8_t>((instruction >> 22) & 3U);
+        if (operation > 1) return DecodedInstruction{};
+        result.type = InstructionType::LoadStoreUnsignedImmediate;
+        result.memory_size = static_cast<std::uint8_t>(1U << size);
+        result.memory_load = operation == 1;
+        result.immediate = static_cast<std::uint16_t>((instruction >> 10) & 0xFFFU);
+        result.rn = static_cast<std::uint8_t>((instruction >> 5) & 0x1FU);
+        result.rd = static_cast<std::uint8_t>(instruction & 0x1FU);
+        result.is_64_bit = size == 3;
+        return result;
+    }
+
     // Logical shifted register
     if ((instruction & 0x1F000000U) == 0x0A000000U) {
         result.type = InstructionType::LogicalShiftedRegister;

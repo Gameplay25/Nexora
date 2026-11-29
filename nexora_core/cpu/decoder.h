@@ -17,7 +17,8 @@ enum class InstructionType : std::uint8_t {
     BranchLinkRegister,
     ReturnRegister,
     AddressGeneration,
-    MoveWideImmediate
+    MoveWideImmediate,
+    LoadStoreUnsignedImmediate
 };
 
 enum class ShiftType : std::uint8_t {
@@ -37,6 +38,7 @@ struct DecodedInstruction {
 
     std::uint16_t immediate = 0;
     std::uint8_t move_wide_operation = 0;
+    std::uint8_t memory_size = 0;
     std::uint8_t shift_amount = 0;
     ShiftType shift = ShiftType::LSL;
 
@@ -54,6 +56,7 @@ struct DecodedInstruction {
     bool branch_nonzero = false;
     std::uint8_t bit_position = 0;
     bool page_relative = false;
+    bool memory_load = false;
 
     bool IsValid() const {
         return type != InstructionType::Unknown;

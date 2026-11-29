@@ -1,5 +1,6 @@
 #include "interpreter.h"
 
+#include <limits>
 #include <cstdint>
 
 namespace Nexora::CPU {
@@ -462,6 +463,92 @@ bool ARM64Interpreter::Execute(
             return true;
         }
 
+        default:
+            return false;
+    }
+}
+
+
+bool ARM64Interpreter::Execute(
+    CPUState& state,
+    const DecodedInstruction& instruction,
+    Memory::MemoryManager& memory
+) {
+    if (!instruction.IsValid()) {
+        return false;
+    }
+
+    if (instruction.type != InstructionType::LoadStoreUnsignedImmediate) {
+        return Execute(state, instruction);
+    }
+
+    const std::uint8_t size = instruction.memory_size;
+    if (size != 1 && size != 2 && size != 4 && size != 8) {
+        return false;
+    }
+
+    const std::uint64_t base = ReadRegister(
+        state, instruction.rn, true, true
+    );
+
+    const std::uint64_t offset =
+        static_cast<std::uint64_t>(instruction.immediate) * size;
+
+    if (offset > std::numeric_limits<std::uint64_t>::max() - base) {
+        return false;
+    }
+
+    const std::uint64_t address = base + offset;
+
+    if (instruction.memory_load) {
+        std::uint64_t value = 0;
+        bool success = false;
+
+        switch (size) {
+            case 1: {
+                std::uint8_t temporary = 0;
+                success = memory.Read8(address, temporary);
+                value = temporary;
+                break;
+            }
+            case 2: {
+                std::uint16_t temporary = 0;
+                success = memory.Read16(address, temporary);
+                value = temporary;
+                break;
+            }
+            case 4: {
+                std::uint32_t temporary = 0;
+                success = memory.Read32(address, temporary);
+                value = temporary;
+                break;
+            }
+            case 8:
+                success = memory.Read64(address, value);
+                break;
+            default:
+                return false;
+        }
+
+        if (!success) return false;
+
+        WriteRegister(state, instruction.rd, value, size == 8, false);
+        return true;
+    }
+
+    const std::uint64_t value = ReadRegister(
+        state, instruction.rd, size == 8, false
+    );
+
+    switch (size) {
+        case 1:
+            return memory.Write8(address, static_cast<std::uint8_t>(value));
+        case 2:
+            return memory.Write16(address, static_cast<std::uint16_t>(value));
+        case 4:
+            return memory.Write32(address, static_cast<std::uint32_t>(value));
+        case 8:
+            return memory.Write64(address, value);
         default:
             return false;
     }
