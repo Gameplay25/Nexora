@@ -207,6 +207,22 @@ bool ARM64Interpreter::Execute(
         return true;
     }
 
+    if (instruction.type == InstructionType::BranchImmediate) {
+        const std::uint64_t current_pc = state.ProgramCounter();
+
+        if (instruction.branch_link) {
+            state.WriteX(30, current_pc + 4);
+        }
+
+        state.SetProgramCounter(
+            current_pc + static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(instruction.branch_offset)
+            )
+        );
+
+        return true;
+    }
+
     const bool is_64_bit = instruction.is_64_bit;
     const std::uint64_t mask = WidthMask(is_64_bit);
 

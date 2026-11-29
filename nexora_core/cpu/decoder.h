@@ -9,7 +9,8 @@ enum class InstructionType : std::uint8_t {
     AddSubImmediate,
     AddSubShiftedRegister,
     LogicalShiftedRegister,
-    BranchConditional
+    BranchConditional,
+    BranchImmediate
 };
 
 enum class ShiftType : std::uint8_t {
@@ -40,6 +41,7 @@ struct DecodedInstruction {
     bool set_flags = false;
     bool invert = false;
     bool move_alias = false;
+    bool branch_link = false;
 
     bool IsValid() const {
         return type != InstructionType::Unknown;

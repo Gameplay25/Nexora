@@ -25,6 +25,23 @@ DecodedInstruction ARM64Decoder::Decode(
         return result;
     }
 
+    // B / BL
+    if ((instruction & 0x7C000000U) == 0x14000000U) {
+        result.type = InstructionType::BranchImmediate;
+        result.branch_link = ((instruction >> 31) & 1U) != 0;
+
+        std::int32_t immediate =
+            static_cast<std::int32_t>(instruction & 0x03FFFFFFU);
+
+        if (immediate & 0x02000000) {
+            immediate |= ~0x03FFFFFF;
+        }
+
+        result.branch_offset = immediate * 4;
+
+        return result;
+    }
+
     // ADD/SUB immediate
     if ((instruction & 0x1F000000U) == 0x11000000U) {
         result.type = InstructionType::AddSubImmediate;
@@ -62,7 +79,6 @@ DecodedInstruction ARM64Decoder::Decode(
         result.rm = (instruction >> 16) & 0x1F;
         result.rn = (instruction >> 5) & 0x1F;
         result.rd = instruction & 0x1F;
-
         result.shift_amount = (instruction >> 10) & 0x3F;
 
         if (!result.is_64_bit && result.shift_amount > 31) {
@@ -91,7 +107,6 @@ DecodedInstruction ARM64Decoder::Decode(
         result.rm = (instruction >> 16) & 0x1F;
         result.rn = (instruction >> 5) & 0x1F;
         result.rd = instruction & 0x1F;
-
         result.shift_amount = (instruction >> 10) & 0x3F;
 
         if (!result.is_64_bit && result.shift_amount > 31) {

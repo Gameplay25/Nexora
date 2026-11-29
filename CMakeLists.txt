@@ -77,3 +77,8 @@ add_executable(nexora_branch_test
     tests/branch_test.cpp
 )
 target_link_libraries(nexora_branch_test PRIVATE nexora_core)
+
+add_executable(nexora_branch_immediate_test
+    tests/branch_immediate_test.cpp
+)
+target_link_libraries(nexora_branch_immediate_test PRIVATE nexora_core)
