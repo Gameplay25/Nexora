@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(nexora_core STATIC
     nexora_core/common/nexora.cpp
     nexora_core/cpu/cpu_state.cpp
+    nexora_core/cpu/decoder.cpp
     nexora_core/memory/memory.cpp
     nexora_core/memory/memory_map.cpp
     nexora_core/memory/memory_manager.cpp
@@ -45,3 +46,8 @@ add_executable(nexora_cpu_state_test
     tests/cpu_state_test.cpp
 )
 target_link_libraries(nexora_cpu_state_test PRIVATE nexora_core)
+
+add_executable(nexora_decoder_test
+    tests/decoder_test.cpp
+)
+target_link_libraries(nexora_decoder_test PRIVATE nexora_core)
