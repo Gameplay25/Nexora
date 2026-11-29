@@ -7,6 +7,7 @@
 namespace Nexora::Loader {
 
 class FileReader;
+class NcaSectionReader;
 
 struct Pfs0Entry {
     std::string name;
@@ -28,6 +29,11 @@ Pfs0Result ParsePfs0(
 Pfs0Result ParsePfs0(
     FileReader& reader,
     std::uint64_t file_offset = 0,
+    std::uint64_t region_size = 0
+);
+
+Pfs0Result ParsePfs0(
+    NcaSectionReader& reader,
     std::uint64_t region_size = 0
 );
 

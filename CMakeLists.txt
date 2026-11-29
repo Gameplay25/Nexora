@@ -222,3 +222,8 @@ add_executable(nexora_nca_fs_header_inspector_test
     tests/nca_fs_header_inspector_test.cpp
 )
 target_link_libraries(nexora_nca_fs_header_inspector_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_section_pfs0_test
+    tests/nca_section_pfs0_test.cpp
+)
+target_link_libraries(nexora_nca_section_pfs0_test PRIVATE nexora_core)

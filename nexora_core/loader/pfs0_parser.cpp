@@ -1,5 +1,6 @@
 #include "pfs0_parser.h"
 #include "file_reader.h"
+#include "nca_section_reader.h"
 
 #include <limits>
 #include <utility>
@@ -283,6 +284,92 @@ Pfs0Result ParsePfs0(
             string_table_size,
             names_data)) {
         return Failure("No se pudo leer la tabla de nombres");
+    }
+
+    return ParseTables(
+        entries_data,
+        names_data,
+        file_count,
+        data_offset,
+        payload_size
+    );
+}
+
+
+Pfs0Result ParsePfs0(
+    NcaSectionReader& reader,
+    std::uint64_t region_size
+) {
+    if (!reader.IsOpen()) {
+        return Failure("Seccion NCA no abierta");
+    }
+
+    const std::uint64_t available = reader.Size();
+
+    if (region_size == 0) {
+        region_size = available;
+    }
+
+    if (region_size > available || region_size < HeaderSize) {
+        return Failure("Region PartitionFS fuera de los limites");
+    }
+
+    std::vector<std::uint8_t> header;
+
+    if (!reader.Read(0, static_cast<std::size_t>(HeaderSize), header)) {
+        return Failure("No se pudo leer la cabecera PartitionFS");
+    }
+
+    std::uint32_t file_count = 0;
+    std::uint32_t string_table_size = 0;
+
+    if (!ReadHeader(header, file_count, string_table_size)) {
+        return Failure("Firma PartitionFS invalida o cabecera ilegible");
+    }
+
+    if (file_count > MaxEntries) {
+        return Failure("Cantidad de entradas excesiva");
+    }
+
+    if (string_table_size > MaxStringTableSize) {
+        return Failure("Tabla de nombres excesiva");
+    }
+
+    const std::uint64_t entries_size =
+        static_cast<std::uint64_t>(file_count) * EntrySize;
+
+    if (entries_size > region_size - HeaderSize) {
+        return Failure("Tabla de entradas truncada");
+    }
+
+    const std::uint64_t string_table_offset =
+        HeaderSize + entries_size;
+
+    if (string_table_size > region_size - string_table_offset) {
+        return Failure("Tabla de nombres truncada");
+    }
+
+    const std::uint64_t data_offset =
+        string_table_offset + string_table_size;
+
+    const std::uint64_t payload_size =
+        region_size - data_offset;
+
+    std::vector<std::uint8_t> entries_data;
+    std::vector<std::uint8_t> names_data;
+
+    if (!reader.Read(
+            HeaderSize,
+            static_cast<std::size_t>(entries_size),
+            entries_data)) {
+        return Failure("No se pudo leer la tabla PartitionFS");
+    }
+
+    if (!reader.Read(
+            string_table_offset,
+            static_cast<std::size_t>(string_table_size),
+            names_data)) {
+        return Failure("No se pudo leer la tabla de nombres PartitionFS");
     }
 
     return ParseTables(
