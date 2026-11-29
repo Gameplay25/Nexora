@@ -177,6 +177,25 @@ DecodedInstruction ARM64Decoder::Decode(
         return result;
     }
 
+    // MOVN / MOVZ / MOVK (Move wide immediate)
+    if ((instruction & 0x1F800000U) == 0x12800000U) {
+        const std::uint8_t operation = static_cast<std::uint8_t>((instruction >> 29) & 0x3U);
+        const bool is_64_bit = ((instruction >> 31) & 1U) != 0;
+        const std::uint8_t hw = static_cast<std::uint8_t>((instruction >> 21) & 0x3U);
+
+        if (operation == 1 || (!is_64_bit && hw > 1)) {
+            return DecodedInstruction{};
+        }
+
+        result.type = InstructionType::MoveWideImmediate;
+        result.is_64_bit = is_64_bit;
+        result.move_wide_operation = operation;
+        result.shift_amount = static_cast<std::uint8_t>(hw * 16);
+        result.immediate = static_cast<std::uint16_t>((instruction >> 5) & 0xFFFFU);
+        result.rd = static_cast<std::uint8_t>(instruction & 0x1FU);
+        return result;
+    }
+
     // Logical shifted register
     if ((instruction & 0x1F000000U) == 0x0A000000U) {
         result.type = InstructionType::LogicalShiftedRegister;

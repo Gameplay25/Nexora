@@ -102,3 +102,8 @@ add_executable(nexora_address_generation_test
     tests/address_generation_test.cpp
 )
 target_link_libraries(nexora_address_generation_test PRIVATE nexora_core)
+
+add_executable(nexora_move_wide_test
+    tests/move_wide_test.cpp
+)
+target_link_libraries(nexora_move_wide_test PRIVATE nexora_core)

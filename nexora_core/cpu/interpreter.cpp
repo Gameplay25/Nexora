@@ -365,6 +365,43 @@ bool ARM64Interpreter::Execute(
             return true;
         }
 
+        case InstructionType::MoveWideImmediate: {
+            const std::uint64_t immediate =
+                static_cast<std::uint64_t>(instruction.immediate)
+                << instruction.shift_amount;
+
+            std::uint64_t result = 0;
+
+            switch (instruction.move_wide_operation) {
+                case 0: // MOVN
+                    result = (~immediate) & mask;
+                    break;
+
+                case 2: // MOVZ
+                    result = immediate & mask;
+                    break;
+
+                case 3: { // MOVK
+                    const std::uint64_t old_value = ReadRegister(
+                        state, instruction.rd, is_64_bit, false
+                    );
+                    const std::uint64_t field_mask =
+                        std::uint64_t{0xFFFF} << instruction.shift_amount;
+                    result = (old_value & ~field_mask) | immediate;
+                    result &= mask;
+                    break;
+                }
+
+                default:
+                    return false;
+            }
+
+            WriteRegister(
+                state, instruction.rd, result, is_64_bit, false
+            );
+            return true;
+        }
+
         case InstructionType::LogicalShiftedRegister: {
             const std::uint64_t lhs = ReadRegister(
                 state, instruction.rn, is_64_bit, false
