@@ -1,0 +1,302 @@
+#include "interpreter.h"
+
+#include <cstdint>
+
+namespace Nexora::CPU {
+
+namespace {
+
+std::uint64_t WidthMask(bool is_64_bit) {
+    return is_64_bit ? UINT64_MAX : UINT32_MAX;
+}
+
+std::uint64_t ReadRegister(
+    const CPUState& state,
+    std::uint8_t index,
+    bool is_64_bit,
+    bool register_31_is_sp
+) {
+    if (index == 31) {
+        return register_31_is_sp
+            ? state.StackPointer() & WidthMask(is_64_bit)
+            : 0;
+    }
+
+    return is_64_bit ? state.ReadX(index) : state.ReadW(index);
+}
+
+void WriteRegister(
+    CPUState& state,
+    std::uint8_t index,
+    std::uint64_t value,
+    bool is_64_bit,
+    bool register_31_is_sp
+) {
+    value &= WidthMask(is_64_bit);
+
+    if (index == 31) {
+        if (register_31_is_sp) {
+            state.SetStackPointer(value);
+        }
+        return;
+    }
+
+    if (is_64_bit) {
+        state.WriteX(index, value);
+    } else {
+        state.WriteW(index, static_cast<std::uint32_t>(value));
+    }
+}
+
+std::uint64_t ApplyShift(
+    std::uint64_t value,
+    ShiftType shift,
+    std::uint8_t amount,
+    bool is_64_bit
+) {
+    const unsigned bits = is_64_bit ? 64 : 32;
+    const std::uint64_t mask = WidthMask(is_64_bit);
+
+    value &= mask;
+
+    if (amount == 0) {
+        return value;
+    }
+
+    switch (shift) {
+        case ShiftType::LSL:
+            return (value << amount) & mask;
+
+        case ShiftType::LSR:
+            return value >> amount;
+
+        case ShiftType::ASR:
+            if (is_64_bit) {
+                return static_cast<std::uint64_t>(
+                    static_cast<std::int64_t>(value) >> amount
+                );
+            }
+
+            return static_cast<std::uint32_t>(
+                static_cast<std::int32_t>(
+                    static_cast<std::uint32_t>(value)
+                ) >> amount
+            );
+
+        case ShiftType::ROR:
+            if (is_64_bit) {
+                return (value >> amount) |
+                    (value << (bits - amount));
+            }
+
+            return static_cast<std::uint32_t>(
+                (value >> amount) |
+                (value << (bits - amount))
+            );
+    }
+
+    return 0;
+}
+
+void UpdateArithmeticFlags(
+    CPUState& state,
+    std::uint64_t lhs,
+    std::uint64_t rhs,
+    std::uint64_t result,
+    bool is_64_bit,
+    bool subtract
+) {
+    const unsigned bits = is_64_bit ? 64 : 32;
+    const std::uint64_t sign_bit = 1ULL << (bits - 1);
+    const std::uint64_t mask = WidthMask(is_64_bit);
+
+    lhs &= mask;
+    rhs &= mask;
+    result &= mask;
+
+    ProcessorFlags flags{};
+    flags.zero = result == 0;
+    flags.negative = (result & sign_bit) != 0;
+
+    if (subtract) {
+        flags.carry = lhs >= rhs;
+        flags.overflow =
+            ((lhs ^ rhs) & (lhs ^ result) & sign_bit) != 0;
+    } else {
+        if (is_64_bit) {
+            flags.carry = result < lhs;
+        } else {
+            flags.carry =
+                (lhs + rhs) > UINT32_MAX;
+        }
+
+        flags.overflow =
+            ((~(lhs ^ rhs)) & (lhs ^ result) & sign_bit) != 0;
+    }
+
+    state.SetFlags(flags);
+}
+
+void UpdateLogicalFlags(
+    CPUState& state,
+    std::uint64_t result,
+    bool is_64_bit
+) {
+    const std::uint64_t sign_bit =
+        is_64_bit ? (1ULL << 63) : (1ULL << 31);
+
+    ProcessorFlags flags{};
+    flags.negative = (result & sign_bit) != 0;
+    flags.zero = (result & WidthMask(is_64_bit)) == 0;
+    flags.carry = false;
+    flags.overflow = false;
+
+    state.SetFlags(flags);
+}
+
+}
+
+bool ARM64Interpreter::Execute(
+    CPUState& state,
+    const DecodedInstruction& instruction
+) {
+    if (!instruction.IsValid()) {
+        return false;
+    }
+
+    const bool is_64_bit = instruction.is_64_bit;
+    const std::uint64_t mask = WidthMask(is_64_bit);
+
+    switch (instruction.type) {
+        case InstructionType::AddSubImmediate: {
+            const std::uint64_t lhs = ReadRegister(
+                state, instruction.rn, is_64_bit, true
+            );
+
+            const std::uint64_t rhs =
+                static_cast<std::uint64_t>(instruction.immediate)
+                << instruction.shift_amount;
+
+            const std::uint64_t result = instruction.subtract
+                ? (lhs - rhs) & mask
+                : (lhs + rhs) & mask;
+
+            if (instruction.set_flags) {
+                UpdateArithmeticFlags(
+                    state, lhs, rhs, result,
+                    is_64_bit, instruction.subtract
+                );
+            }
+
+            WriteRegister(
+                state,
+                instruction.rd,
+                result,
+                is_64_bit,
+                !instruction.set_flags
+            );
+
+            return true;
+        }
+
+        case InstructionType::AddSubShiftedRegister: {
+            const std::uint64_t lhs = ReadRegister(
+                state, instruction.rn, is_64_bit, false
+            );
+
+            const std::uint64_t source = ReadRegister(
+                state, instruction.rm, is_64_bit, false
+            );
+
+            const std::uint64_t rhs = ApplyShift(
+                source,
+                instruction.shift,
+                instruction.shift_amount,
+                is_64_bit
+            ) & mask;
+
+            const std::uint64_t result = instruction.subtract
+                ? (lhs - rhs) & mask
+                : (lhs + rhs) & mask;
+
+            if (instruction.set_flags) {
+                UpdateArithmeticFlags(
+                    state, lhs, rhs, result,
+                    is_64_bit, instruction.subtract
+                );
+            }
+
+            WriteRegister(
+                state, instruction.rd, result,
+                is_64_bit, false
+            );
+
+            return true;
+        }
+
+        case InstructionType::LogicalShiftedRegister: {
+            const std::uint64_t lhs = ReadRegister(
+                state, instruction.rn, is_64_bit, false
+            );
+
+            std::uint64_t rhs = ReadRegister(
+                state, instruction.rm, is_64_bit, false
+            );
+
+            rhs = ApplyShift(
+                rhs,
+                instruction.shift,
+                instruction.shift_amount,
+                is_64_bit
+            );
+
+            if (instruction.invert) {
+                rhs = (~rhs) & mask;
+            }
+
+            std::uint64_t result = 0;
+
+            switch (instruction.logical_operation) {
+                case 0: // AND
+                    result = lhs & rhs;
+                    break;
+
+                case 1: // ORR
+                    result = lhs | rhs;
+                    break;
+
+                case 2: // EOR
+                    result = lhs ^ rhs;
+                    break;
+
+                case 3: // ANDS
+                    result = lhs & rhs;
+                    break;
+
+                default:
+                    return false;
+            }
+
+            result &= mask;
+
+            if (instruction.logical_operation == 3) {
+                UpdateLogicalFlags(state, result, is_64_bit);
+            }
+
+            WriteRegister(
+                state,
+                instruction.rd,
+                result,
+                is_64_bit,
+                false
+            );
+
+            return true;
+        }
+
+        default:
+            return false;
+    }
+}
+
+}
