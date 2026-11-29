@@ -367,6 +367,71 @@ int main() {
 
     std::cout << "Rechazo de solapamiento base/dato: OK\n";
 
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 65;
+
+        CPUState state;
+        state.WriteX(1, 0x1000);
+        state.WriteX(2, 0xAABBCCDD);
+
+        // STUR W2, [X1, #3]: el desplazamiento es de 3 bytes.
+        auto store = ARM64Decoder::Decode(
+            EncodeIndexed(false, 4, 3, 0, 1, 2));
+        if (!store.IsValid()) return 66;
+        if (!ARM64Interpreter::Execute(state, store, memory)) return 67;
+
+        std::uint32_t value = 0;
+        if (!memory.Read32(0x1003, value) || value != 0xAABBCCDD) return 68;
+        if (state.ReadX(1) != 0x1000) return 69;
+
+        // LDUR W3, [X1, #3]
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 4, 3, 0, 1, 3));
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 70;
+        if (state.ReadW(3) != 0xAABBCCDD) return 71;
+        if (state.ReadX(1) != 0x1000) return 72;
+    }
+
+    std::cout << "LDUR/STUR: offset positivo en bytes y sin writeback: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 73;
+
+        CPUState state;
+        state.WriteX(1, 0x1010);
+
+        if (!memory.Write64(0x1008, 0x1122334455667788ULL)) return 74;
+
+        // LDUR X3, [X1, #-8]
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 8, -8, 0, 1, 3));
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 75;
+        if (state.ReadX(3) != 0x1122334455667788ULL) return 76;
+        if (state.ReadX(1) != 0x1010) return 77;
+    }
+
+    std::cout << "LDUR: offset negativo y base sin modificar: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 78;
+
+        CPUState state;
+        state.WriteX(1, 0x1000);
+
+        if (!memory.Write64(0x1000, 0x8877665544332211ULL)) return 79;
+
+        // LDUR X1, [X1]: Rn == Rt es válido sin writeback.
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 8, 0, 0, 1, 1));
+        if (!load.IsValid()) return 80;
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 81;
+        if (state.ReadX(1) != 0x8877665544332211ULL) return 82;
+    }
+
+    std::cout << "LDUR: solapamiento base/destino sin writeback: OK\n";
         auto signed_load = ARM64Decoder::Decode(0xF9800000U);
         auto simd_load = ARM64Decoder::Decode(
             Encode(true, 4, 0, 1, 2) | (1U << 26)

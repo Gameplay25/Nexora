@@ -134,13 +134,51 @@ int main() {
     if (!max_offset.IsValid() || max_offset.memory_offset != 255) return 38;
     std::cout << "Limites del inmediato con signo: OK\n";
 
-    if (ARM64Decoder::Decode(
-        encode_indexed(3, 1, 0, 0, 1, 0)).IsValid()) return 39;
-    if (ARM64Decoder::Decode(
-        encode_indexed(3, 2, 0, 3, 1, 0)).IsValid()) return 40;
+    if (ARM64Decoder::Decode(encode_indexed(3, 1, 0, 0, 1, 0)).type != InstructionType::LoadStoreUnscaledImmediate) return 39;
+    if (ARM64Decoder::Decode(encode_indexed(3, 2, 0, 3, 1, 0)).IsValid()) return 40;
     if (ARM64Decoder::Decode(
         encode_indexed(3, 1, 0, 3, 1, 0) | 0x04000000U).IsValid()) return 41;
     std::cout << "Rechazo de modos y operaciones no soportados: OK\n";
+    // LDUR X0, [X1, #-8]
+    auto unscaled_load = ARM64Decoder::Decode(
+        encode_indexed(3, 1, -8, 0, 1, 0));
+    if (!unscaled_load.IsValid() ||
+        unscaled_load.type != InstructionType::LoadStoreUnscaledImmediate) return 42;
+    if (unscaled_load.memory_size != 8 ||
+        !unscaled_load.memory_load ||
+        unscaled_load.memory_offset != -8 ||
+        unscaled_load.memory_address_mode != 0) return 43;
+    if (unscaled_load.rn != 1 || unscaled_load.rd != 0) return 44;
+
+    // STUR W3, [X2, #12]
+    auto unscaled_store = ARM64Decoder::Decode(
+        encode_indexed(2, 0, 12, 0, 2, 3));
+    if (!unscaled_store.IsValid() ||
+        unscaled_store.type != InstructionType::LoadStoreUnscaledImmediate) return 45;
+    if (unscaled_store.memory_size != 4 ||
+        unscaled_store.memory_load ||
+        unscaled_store.memory_offset != 12) return 46;
+
+    auto unscaled_min = ARM64Decoder::Decode(
+        encode_indexed(0, 1, -256, 0, 4, 5));
+    auto unscaled_max = ARM64Decoder::Decode(
+        encode_indexed(1, 1, 255, 0, 4, 5));
+    if (!unscaled_min.IsValid() || unscaled_min.memory_offset != -256) return 47;
+    if (!unscaled_max.IsValid() || unscaled_max.memory_offset != 255) return 48;
+
+    // Unscaled mode must allow Rn == Rt.
+    auto unscaled_overlap = ARM64Decoder::Decode(
+        encode_indexed(3, 0, 0, 0, 1, 1));
+    if (!unscaled_overlap.IsValid()) return 49;
+
+    // Unprivileged mode and unsupported operation remain rejected.
+    if (ARM64Decoder::Decode(
+        encode_indexed(3, 1, 0, 2, 1, 0)).IsValid()) return 50;
+    if (ARM64Decoder::Decode(
+        encode_indexed(3, 2, 0, 0, 1, 0)).IsValid()) return 51;
+
+    std::cout << "LDUR/STUR: decodificacion y offset sin escalado: OK\n";
+    std::cout << "LDUR/STUR: limites, solapamiento y modos invalidos: OK\n";
     auto invalid = ARM64Decoder::Decode(0xFFFFFFFFU);
 
     if (invalid.IsValid()) return 30;

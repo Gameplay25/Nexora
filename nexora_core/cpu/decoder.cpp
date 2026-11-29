@@ -212,26 +212,33 @@ DecodedInstruction ARM64Decoder::Decode(
         return result;
     }
 
-    // Integer load/store: pre-indexed and post-indexed.
+    // Integer load/store: unscaled, pre-indexed and post-indexed.
     if ((instruction & 0x3B200000U) == 0x38000000U &&
         (instruction & 0x04000000U) == 0) {
         const std::uint8_t mode = static_cast<std::uint8_t>((instruction >> 10) & 3U);
         const std::uint8_t size = static_cast<std::uint8_t>((instruction >> 30) & 3U);
         const std::uint8_t operation = static_cast<std::uint8_t>((instruction >> 22) & 3U);
-        if ((mode != 1 && mode != 3) || operation > 1) {
+
+        if ((mode != 0 && mode != 1 && mode != 3) || operation > 1) {
             return DecodedInstruction{};
         }
+
         const std::uint8_t rn = static_cast<std::uint8_t>((instruction >> 5) & 0x1FU);
         const std::uint8_t rt = static_cast<std::uint8_t>(instruction & 0x1FU);
         const bool load = operation == 1;
-        if (rn == rt && rn != 31) {
+
+        if (mode != 0 && rn == rt && rn != 31) {
             return DecodedInstruction{};
         }
+
         std::int16_t offset = static_cast<std::int16_t>((instruction >> 12) & 0x1FFU);
         if (offset & 0x100) {
             offset = static_cast<std::int16_t>(offset - 0x200);
         }
-        result.type = InstructionType::LoadStoreImmediate;
+
+        result.type = mode == 0
+            ? InstructionType::LoadStoreUnscaledImmediate
+            : InstructionType::LoadStoreImmediate;
         result.memory_size = static_cast<std::uint8_t>(1U << size);
         result.memory_load = load;
         result.memory_offset = offset;
@@ -241,7 +248,6 @@ DecodedInstruction ARM64Decoder::Decode(
         result.is_64_bit = size == 3;
         return result;
     }
-
     // Logical shifted register
     if ((instruction & 0x1F000000U) == 0x0A000000U) {
         result.type = InstructionType::LogicalShiftedRegister;

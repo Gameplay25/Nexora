@@ -482,8 +482,10 @@ bool ARM64Interpreter::Execute(
         instruction.type == InstructionType::LoadStoreUnsignedImmediate;
     const bool indexed =
         instruction.type == InstructionType::LoadStoreImmediate;
+    const bool unscaled =
+        instruction.type == InstructionType::LoadStoreUnscaledImmediate;
 
-    if (!unsigned_offset && !indexed) {
+    if (!unsigned_offset && !indexed && !unscaled) {
         return Execute(state, instruction);
     }
 
@@ -510,14 +512,20 @@ bool ARM64Interpreter::Execute(
 
         address = base + offset;
     } else {
-        if (instruction.memory_address_mode != 1 &&
-            instruction.memory_address_mode != 3) {
-            return false;
-        }
+        if (unscaled) {
+            if (instruction.memory_address_mode != 0) {
+                return false;
+            }
+        } else {
+            if (instruction.memory_address_mode != 1 &&
+                instruction.memory_address_mode != 3) {
+                return false;
+            }
 
-        if (instruction.rn == instruction.rd &&
-            instruction.rn != 31) {
-            return false;
+            if (instruction.rn == instruction.rd &&
+                instruction.rn != 31) {
+                return false;
+            }
         }
 
         const std::int64_t signed_offset = instruction.memory_offset;
@@ -543,12 +551,16 @@ bool ARM64Interpreter::Execute(
             adjusted = base - delta;
         }
 
-        updated_base = adjusted;
-        writeback = true;
-
-        // Mode 3: pre-index. Mode 1: post-index.
-        if (instruction.memory_address_mode == 3) {
+        if (unscaled) {
             address = adjusted;
+        } else {
+            updated_base = adjusted;
+            writeback = true;
+
+            // Mode 3: pre-index. Mode 1: post-index.
+            if (instruction.memory_address_mode == 3) {
+                address = adjusted;
+            }
         }
     }
 

@@ -18,7 +18,7 @@ enum class InstructionType : std::uint8_t {
     ReturnRegister,
     AddressGeneration,
     MoveWideImmediate,
-    LoadStoreUnsignedImmediate, LoadStoreImmediate
+    LoadStoreUnsignedImmediate, LoadStoreImmediate, LoadStoreUnscaledImmediate
 };
 
 enum class ShiftType : std::uint8_t {
