@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 
 project(NEXORA VERSION 0.0.1 LANGUAGES CXX)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,11 +17,22 @@ add_library(nexora_core STATIC
     nexora_core/memory/memory_allocator.cpp
     nexora_core/memory/virtual_memory.cpp
     nexora_core/memory/page_table.cpp
+    nexora_core/loader/format_detector.cpp
+    nexora_core/loader/file_reader.cpp
+    nexora_core/loader/pfs0_parser.cpp
+    nexora_core/loader/xci_parser.cpp
+    nexora_core/loader/hfs0_parser.cpp
+    nexora_core/loader/nca_parser.cpp
+    nexora_core/loader/nca_header_crypto.cpp
+    nexora_core/loader/nca_header_inspector.cpp
+    nexora_core/loader/key_manager.cpp
 )
 
 target_include_directories(nexora_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/nexora_core
 )
+
+target_link_libraries(nexora_core PUBLIC OpenSSL::Crypto)
 
 target_compile_options(nexora_core PRIVATE
     -O2
@@ -112,3 +124,55 @@ add_executable(nexora_load_store_test
     tests/load_store_test.cpp
 )
 target_link_libraries(nexora_load_store_test PRIVATE nexora_core)
+
+add_executable(nexora_loader_format_test
+    tests/loader_format_test.cpp
+)
+target_link_libraries(nexora_loader_format_test PRIVATE nexora_core)
+
+add_executable(nexora_pfs0_parser_test
+    tests/pfs0_parser_test.cpp
+)
+target_link_libraries(nexora_pfs0_parser_test PRIVATE nexora_core)
+
+add_executable(nexora_file_reader_test
+    tests/file_reader_test.cpp
+)
+target_link_libraries(nexora_file_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_xci_parser_test
+    tests/xci_parser_test.cpp
+)
+
+target_link_libraries(nexora_xci_parser_test PRIVATE nexora_core)
+
+add_executable(nexora_hfs0_parser_test
+    tests/hfs0_parser_test.cpp
+)
+target_link_libraries(nexora_hfs0_parser_test PRIVATE nexora_core)
+
+add_executable(nexora_xci_partition_test
+    tests/xci_partition_test.cpp
+)
+
+target_link_libraries(nexora_xci_partition_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_parser_test
+    tests/nca_parser_test.cpp
+)
+target_link_libraries(nexora_nca_parser_test PRIVATE nexora_core)
+
+add_executable(nexora_xci_real_file_test
+    tests/xci_real_file_test.cpp
+)
+target_link_libraries(nexora_xci_real_file_test PRIVATE nexora_core)
+
+add_executable(nca_header_crypto_test
+    tests/nca_header_crypto_test.cpp
+)
+target_link_libraries(nca_header_crypto_test PRIVATE nexora_core)
+
+add_executable(key_manager_test
+    tests/key_manager_test.cpp
+)
+target_link_libraries(key_manager_test PRIVATE nexora_core)
