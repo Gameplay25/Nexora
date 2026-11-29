@@ -29,6 +29,29 @@ DecodedInstruction ARM64Decoder::Decode(
     }
 
 
+    // ADR / ADRP
+    if ((instruction & 0x1F000000U) == 0x10000000U) {
+        result.type = InstructionType::AddressGeneration;
+        result.rd = static_cast<std::uint8_t>(instruction & 0x1FU);
+        result.page_relative = ((instruction >> 31) & 1U) != 0;
+
+        std::uint32_t immediate =
+            (((instruction >> 5) & 0x7FFFFU) << 2) |
+            ((instruction >> 29) & 0x3U);
+
+        std::int64_t signed_immediate = immediate;
+        if (immediate & 0x100000U) {
+            signed_immediate |= ~0x1FFFFFLL;
+        }
+
+        result.address_offset = result.page_relative
+            ? signed_immediate * 4096
+            : signed_immediate;
+
+        result.is_64_bit = true;
+        return result;
+    }
+
     // TBZ / TBNZ
     if ((instruction & 0x7E000000U) == 0x36000000U) {
         result.type = InstructionType::BranchTestBit;

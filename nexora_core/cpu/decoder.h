@@ -15,7 +15,8 @@ enum class InstructionType : std::uint8_t {
     BranchTestBit,
     BranchRegister,
     BranchLinkRegister,
-    ReturnRegister
+    ReturnRegister,
+    AddressGeneration
 };
 
 enum class ShiftType : std::uint8_t {
@@ -40,6 +41,7 @@ struct DecodedInstruction {
     std::uint8_t logical_operation = 0;
     std::uint8_t condition = 0;
     std::int32_t branch_offset = 0;
+    std::int64_t address_offset = 0;
 
     bool is_64_bit = false;
     bool subtract = false;
@@ -49,6 +51,7 @@ struct DecodedInstruction {
     bool branch_link = false;
     bool branch_nonzero = false;
     std::uint8_t bit_position = 0;
+    bool page_relative = false;
 
     bool IsValid() const {
         return type != InstructionType::Unknown;

@@ -282,6 +282,19 @@ bool ARM64Interpreter::Execute(
         return true;
     }
 
+    if (instruction.type == InstructionType::AddressGeneration) {
+        const std::uint64_t pc = state.ProgramCounter();
+        const std::uint64_t base = instruction.page_relative
+            ? (pc & ~std::uint64_t{0xFFF})
+            : pc;
+
+        const std::uint64_t address = base +
+            static_cast<std::uint64_t>(instruction.address_offset);
+
+        WriteRegister(state, instruction.rd, address, true, false);
+        return true;
+    }
+
     const bool is_64_bit = instruction.is_64_bit;
     const std::uint64_t mask = WidthMask(is_64_bit);
 

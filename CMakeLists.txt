@@ -97,3 +97,8 @@ add_executable(nexora_branch_register_test
     tests/branch_register_test.cpp
 )
 target_link_libraries(nexora_branch_register_test PRIVATE nexora_core)
+
+add_executable(nexora_address_generation_test
+    tests/address_generation_test.cpp
+)
+target_link_libraries(nexora_address_generation_test PRIVATE nexora_core)
