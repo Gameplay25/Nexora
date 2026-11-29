@@ -61,6 +61,19 @@ bool IsNcaSignature(const std::uint8_t* data) {
            Matches(data, "NCA3", 4);
 }
 
+bool HasNcaExtension(const std::string& name) {
+    if (name.size() < 4) {
+        return false;
+    }
+
+    const std::size_t offset = name.size() - 4;
+
+    return name[offset] == '.' &&
+           (name[offset + 1] == 'n' || name[offset + 1] == 'N') &&
+           (name[offset + 2] == 'c' || name[offset + 2] == 'C') &&
+           (name[offset + 3] == 'a' || name[offset + 3] == 'A');
+}
+
 bool VerifyHfs0HeaderHash(
     FileReader& reader,
     std::uint64_t offset,
@@ -261,36 +274,41 @@ XciResult ParseXci(FileReader& reader) {
             constexpr std::uint64_t NcaSignatureOffset = 0x200;
             constexpr std::uint64_t NcaMinimumSize = 0x204;
 
-            for (const Hfs0Entry& file_entry :
-                 partition.hfs0.entries) {
-                if (file_entry.size < NcaMinimumSize) {
-                    continue;
+            for (const Hfs0Entry& file_entry : partition.hfs0.entries) {
+                const bool named_nca = HasNcaExtension(file_entry.name);
+                bool signature_nca = false;
+
+                if (!named_nca && file_entry.size >= NcaMinimumSize) {
+                    const std::uint64_t nca_offset =
+                        partition_offset +
+                        partition.hfs0.data_offset +
+                        file_entry.offset;
+
+                    std::array<std::uint8_t, 4> signature{};
+
+                    if (!reader.Read(
+                            nca_offset + NcaSignatureOffset,
+                            signature.data(),
+                            signature.size()
+                        )) {
+                        result.error =
+                            "No se pudo leer la firma de un archivo interno";
+                        return result;
+                    }
+
+                    signature_nca = IsNcaSignature(signature.data());
                 }
 
-                const std::uint64_t nca_offset =
-                    partition_offset +
-                    partition.hfs0.data_offset +
-                    file_entry.offset;
-
-                std::array<std::uint8_t, 4> signature{};
-
-                if (!reader.Read(
-                        nca_offset + NcaSignatureOffset,
-                        signature.data(),
-                        signature.size()
-                    )) {
-                    result.error =
-                        "No se pudo leer la firma de un archivo interno";
-                    return result;
-                }
-
-                if (!IsNcaSignature(signature.data())) {
+                if (!named_nca && !signature_nca) {
                     continue;
                 }
 
                 XciNcaFile nca;
                 nca.name = file_entry.name;
-                nca.offset = nca_offset;
+                nca.offset =
+                    partition_offset +
+                    partition.hfs0.data_offset +
+                    file_entry.offset;
                 nca.size = file_entry.size;
 
                 partition.nca_files.push_back(std::move(nca));

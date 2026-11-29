@@ -40,7 +40,7 @@ static std::vector<std::uint8_t> MakeNestedXci() {
     constexpr std::size_t XciHfs0Offset = 0x10000;
 
     const std::string partitionName = "secure";
-    const std::string fileName = "program.nca";
+    const std::string fileName = "program.bin";
 
     const std::size_t rootNamesSize = partitionName.size() + 1;
     const std::size_t rootDataOffset = 0x10 + 0x40 + rootNamesSize;
@@ -190,7 +190,7 @@ static bool RunCase(
             result.partitions[0].size == 0x260 &&
             result.partitions[0].hfs0.valid &&
             result.partitions[0].hfs0.entries.size() == 1 &&
-            result.partitions[0].hfs0.entries[0].name == "program.nca" &&
+            result.partitions[0].hfs0.entries[0].name == "program.bin" &&
             result.partitions[0].hfs0.entries[0].size == 0x204 &&
             result.partitions[0].nca_files.size() == expectedNcaCount;
 
@@ -198,7 +198,7 @@ static bool RunCase(
             const auto& nca = result.partitions[0].nca_files[0];
 
             passed =
-                nca.name == "program.nca" &&
+                nca.name == "program.bin" &&
                 nca.offset == 0x10000 + 0x57 + 0x5C &&
                 nca.size == 0x204;
         }
