@@ -27,6 +27,7 @@ add_library(nexora_core STATIC
     nexora_core/loader/nca_header_crypto.cpp
     nexora_core/loader/nca_header_inspector.cpp
     nexora_core/loader/xci_nca_inspector.cpp
+    nexora_core/loader/nsp_nca_inspector.cpp
     nexora_core/loader/key_manager.cpp
 )
 
@@ -192,3 +193,8 @@ add_executable(nexora_xci_nca_inspector_test
     tests/xci_nca_inspector_test.cpp
 )
 target_link_libraries(nexora_xci_nca_inspector_test PRIVATE nexora_core)
+
+add_executable(nexora_nsp_nca_inspector_test
+    tests/nsp_nca_inspector_test.cpp
+)
+target_link_libraries(nexora_nsp_nca_inspector_test PRIVATE nexora_core)
