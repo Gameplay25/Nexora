@@ -25,6 +25,7 @@ add_library(nexora_core STATIC
     nexora_core/loader/hfs0_parser.cpp
     nexora_core/loader/nca_parser.cpp
     nexora_core/loader/nca_section_reader.cpp
+    nexora_core/loader/nca_fs_header.cpp
     nexora_core/loader/nca_header_crypto.cpp
     nexora_core/loader/nca_header_inspector.cpp
     nexora_core/loader/xci_nca_inspector.cpp
@@ -210,3 +211,8 @@ add_executable(nexora_nca_section_reader_test
     tests/nca_section_reader_test.cpp
 )
 target_link_libraries(nexora_nca_section_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_fs_header_test
+    tests/nca_fs_header_test.cpp
+)
+target_link_libraries(nexora_nca_fs_header_test PRIVATE nexora_core)
