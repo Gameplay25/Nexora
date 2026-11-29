@@ -39,7 +39,10 @@ const PageTable* PageTableManager::GetTable(PageTableId id) const {
 bool PageTableManager::LinkTable(
     PageTableId parent,
     std::size_t entry_index,
-    PageTableId child
+    PageTableId child,
+    bool readable,
+    bool writable,
+    bool executable
 ) {
     PageTable* parent_table = GetTable(parent);
     PageTable* child_table = GetTable(child);
@@ -69,6 +72,9 @@ bool PageTableManager::LinkTable(
     entry.next_table = child;
     entry.is_table = true;
     entry.valid = true;
+    entry.readable = readable;
+    entry.writable = writable;
+    entry.executable = executable;
 
     return true;
 }
@@ -132,6 +138,10 @@ bool PageTableManager::Translate(
 
     PageTableId current_id = root_table_;
 
+    bool effective_readable = true;
+    bool effective_writable = true;
+    bool effective_executable = true;
+
     for (int level = 0; level < 4; ++level) {
         const PageTable* table = GetTable(current_id);
 
@@ -146,6 +156,15 @@ bool PageTableManager::Translate(
             return false;
         }
 
+        effective_readable =
+            effective_readable && entry.readable;
+
+        effective_writable =
+            effective_writable && entry.writable;
+
+        effective_executable =
+            effective_executable && entry.executable;
+
         if (level < 3) {
             if (!entry.is_table ||
                 entry.next_table == InvalidPageTableId) {
@@ -157,9 +176,9 @@ bool PageTableManager::Translate(
         }
 
         if (entry.is_table ||
-            (write && !entry.writable) ||
-            (execute && !entry.executable) ||
-            (!write && !execute && !entry.readable)) {
+            (write && !effective_writable) ||
+            (execute && !effective_executable) ||
+            (!write && !execute && !effective_readable)) {
             return false;
         }
 

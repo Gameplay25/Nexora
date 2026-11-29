@@ -58,7 +58,10 @@ public:
     bool LinkTable(
         PageTableId parent,
         std::size_t entry_index,
-        PageTableId child
+        PageTableId child,
+        bool readable = true,
+        bool writable = true,
+        bool executable = true
     );
 
     bool MapPage(
