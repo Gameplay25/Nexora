@@ -190,6 +190,29 @@ bool ARM64Interpreter::Execute(
         return false;
     }
 
+    if (instruction.type == InstructionType::BranchTestBit) {
+        const std::uint64_t value = ReadRegister(
+            state, instruction.rd, instruction.is_64_bit, false
+        );
+
+        const bool bit_is_set =
+            ((value >> instruction.bit_position) & 1ULL) != 0;
+
+        const bool should_branch =
+            instruction.branch_nonzero ? bit_is_set : !bit_is_set;
+
+        if (should_branch) {
+            state.SetProgramCounter(
+                state.ProgramCounter() +
+                static_cast<std::uint64_t>(
+                    static_cast<std::int64_t>(instruction.branch_offset)
+                )
+            );
+        }
+
+        return true;
+    }
+
     if (instruction.type == InstructionType::BranchCompareZero) {
         const std::uint64_t value = ReadRegister(
             state, instruction.rd, instruction.is_64_bit, false

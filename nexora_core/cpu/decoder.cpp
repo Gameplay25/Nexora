@@ -8,6 +8,29 @@ DecodedInstruction ARM64Decoder::Decode(
     DecodedInstruction result{};
     result.raw = instruction;
 
+    // TBZ / TBNZ
+    if ((instruction & 0x7E000000U) == 0x36000000U) {
+        result.type = InstructionType::BranchTestBit;
+        result.branch_nonzero = ((instruction >> 24) & 1U) != 0;
+        result.rd = instruction & 0x1FU;
+
+        result.bit_position = static_cast<std::uint8_t>(
+            (((instruction >> 31) & 1U) << 5) |
+            ((instruction >> 19) & 0x1FU)
+        );
+
+        const std::uint32_t immediate = (instruction >> 5) & 0x3FFFU;
+        std::int32_t signed_immediate = static_cast<std::int32_t>(immediate);
+
+        if (signed_immediate & 0x2000) {
+            signed_immediate |= ~0x3FFF;
+        }
+
+        result.branch_offset = signed_immediate * 4;
+        result.is_64_bit = ((instruction >> 31) & 1U) != 0;
+        return result;
+    }
+
     // CBZ / CBNZ
     if ((instruction & 0x7E000000U) == 0x34000000U) {
         result.type = InstructionType::BranchCompareZero;
