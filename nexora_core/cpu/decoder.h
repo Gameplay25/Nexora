@@ -12,7 +12,10 @@ enum class InstructionType : std::uint8_t {
     BranchConditional,
     BranchImmediate,
     BranchCompareZero,
-    BranchTestBit
+    BranchTestBit,
+    BranchRegister,
+    BranchLinkRegister,
+    ReturnRegister
 };
 
 enum class ShiftType : std::uint8_t {

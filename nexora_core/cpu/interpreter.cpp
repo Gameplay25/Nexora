@@ -267,6 +267,21 @@ bool ARM64Interpreter::Execute(
         return true;
     }
 
+    if (instruction.type == InstructionType::BranchRegister ||
+        instruction.type == InstructionType::BranchLinkRegister ||
+        instruction.type == InstructionType::ReturnRegister) {
+        const std::uint64_t target = ReadRegister(
+            state, instruction.rn, true, false
+        );
+
+        if (instruction.type == InstructionType::BranchLinkRegister) {
+            state.WriteX(30, state.ProgramCounter() + 4);
+        }
+
+        state.SetProgramCounter(target);
+        return true;
+    }
+
     const bool is_64_bit = instruction.is_64_bit;
     const std::uint64_t mask = WidthMask(is_64_bit);
 

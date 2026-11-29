@@ -7,6 +7,27 @@ DecodedInstruction ARM64Decoder::Decode(
 ) {
     DecodedInstruction result{};
     result.raw = instruction;
+    // BR / BLR / RET
+    const std::uint32_t branch_register_opcode = instruction & 0xFFFFFC1FU;
+
+    if (branch_register_opcode == 0xD61F0000U ||
+        branch_register_opcode == 0xD63F0000U ||
+        branch_register_opcode == 0xD65F0000U) {
+        result.rn = static_cast<std::uint8_t>((instruction >> 5) & 0x1FU);
+
+
+        if (branch_register_opcode == 0xD61F0000U) {
+            result.type = InstructionType::BranchRegister;
+        } else if (branch_register_opcode == 0xD63F0000U) {
+            result.type = InstructionType::BranchLinkRegister;
+        } else {
+            result.type = InstructionType::ReturnRegister;
+        }
+
+        result.is_64_bit = true;
+        return result;
+    }
+
 
     // TBZ / TBNZ
     if ((instruction & 0x7E000000U) == 0x36000000U) {

@@ -92,3 +92,8 @@ add_executable(nexora_branch_test_bit_test
     tests/branch_test_bit_test.cpp
 )
 target_link_libraries(nexora_branch_test_bit_test PRIVATE nexora_core)
+
+add_executable(nexora_branch_register_test
+    tests/branch_register_test.cpp
+)
+target_link_libraries(nexora_branch_register_test PRIVATE nexora_core)
