@@ -61,9 +61,16 @@ int main() {
 
     std::cout << "Deteccion del alias MOV: OK\n";
 
+    // ADD con desplazamiento ROR: codificacion reservada
+    auto invalid_ror = ARM64Decoder::Decode(0x8BC600A4U);
+
+    if (invalid_ror.IsValid()) return 21;
+
+    std::cout << "Rechazo de ROR reservado en ADD: OK\n";
+
     auto invalid = ARM64Decoder::Decode(0xFFFFFFFFU);
 
-    if (invalid.IsValid()) return 21;
+    if (invalid.IsValid()) return 22;
 
     std::cout << "Rechazo de instruccion desconocida: OK\n";
     std::cout << "NEXORA ARM64 DECODER: todas las pruebas superadas\n";

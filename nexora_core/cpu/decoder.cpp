@@ -24,11 +24,7 @@ DecodedInstruction ARM64Decoder::Decode(
                 (instruction >> 10) & 0xFFF
             );
 
-        result.shift =
-            ((instruction >> 22) & 1)
-                ? ShiftType::LSL
-                : ShiftType::LSL;
-
+        result.shift = ShiftType::LSL;
         result.shift_amount =
             ((instruction >> 22) & 1) ? 12 : 0;
 
@@ -57,7 +53,7 @@ DecodedInstruction ARM64Decoder::Decode(
             return DecodedInstruction{};
         }
 
-        if (result.is_64_bit && result.shift_amount > 63) {
+        if (result.shift == ShiftType::ROR) {
             return DecodedInstruction{};
         }
 
@@ -85,10 +81,6 @@ DecodedInstruction ARM64Decoder::Decode(
             (instruction >> 10) & 0x3F;
 
         if (!result.is_64_bit && result.shift_amount > 31) {
-            return DecodedInstruction{};
-        }
-
-        if (result.is_64_bit && result.shift_amount > 63) {
             return DecodedInstruction{};
         }
 
