@@ -88,6 +88,12 @@ int main() {
                   result.entries[0].header.info.fs_type ==
                       NcaFsType::PartitionFs,
               "PartitionFS header parsed");
+
+        Check(result.inspected_count == 1 &&
+                  result.hash_valid_count == 1 &&
+                  result.header_valid_count == 1 &&
+                  result.supported_count == 1,
+              "valid header statistics");
     }
 
     {
@@ -127,6 +133,11 @@ int main() {
               "incorrect SHA-256 detected");
         Check(result.entries[0].header.valid,
               "header remains available for diagnostics");
+
+        Check(result.hash_invalid_count == 1 &&
+                  result.header_valid_count == 1 &&
+                  result.supported_count == 1,
+              "hash mismatch statistics remain independent");
     }
 
     {
@@ -144,6 +155,12 @@ int main() {
               "hash can match an invalid header");
         Check(!result.entries[0].header.valid,
               "invalid FS Header version rejected");
+
+        Check(result.hash_valid_count == 1 &&
+                  result.header_invalid_count == 1 &&
+                  result.supported_count == 0 &&
+                  result.unsupported_count == 0,
+              "structurally invalid header statistics");
     }
 
     {
@@ -180,6 +197,11 @@ int main() {
 
         Check(result.success && result.entries.empty(),
               "no present sections produces empty successful result");
+
+        Check(result.inspected_count == 0 &&
+                  result.hash_valid_count == 0 &&
+                  result.header_valid_count == 0,
+              "empty inspection has zero statistics");
     }
 
     {
@@ -196,6 +218,11 @@ int main() {
         Check(result.entries[0].header.valid &&
                   !result.entries[0].header.info.supported,
               "unknown filesystem type preserved as unsupported");
+
+        Check(result.header_valid_count == 1 &&
+                  result.unsupported_count == 1 &&
+                  result.supported_count == 0,
+              "unsupported header statistics");
     }
 
     if (failures != 0) {

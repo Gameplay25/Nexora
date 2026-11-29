@@ -87,11 +87,41 @@ NcaFsHeaderInspectionResult InspectNcaFsHeaders(
 
         result.success = true;
     } catch (const std::bad_alloc&) {
+        result.entries.clear();
         result.error = "Memoria insuficiente al inspeccionar FS Headers";
+        return result;
     } catch (const std::length_error&) {
+        result.entries.clear();
         result.error = "Limite de almacenamiento excedido";
+        return result;
     }
 
+    // Los contadores se calculan solo después de completar
+    // el recorrido, evitando resultados estadísticos parciales.
+    for (const auto& entry : result.entries) {
+        ++result.inspected_count;
+
+        if (entry.hash_valid) {
+            ++result.hash_valid_count;
+        } else {
+            ++result.hash_invalid_count;
+        }
+
+        if (!entry.header.valid) {
+            ++result.header_invalid_count;
+            continue;
+        }
+
+        ++result.header_valid_count;
+
+        if (entry.header.info.supported) {
+            ++result.supported_count;
+        } else {
+            ++result.unsupported_count;
+        }
+    }
+
+    result.success = true;
     return result;
 }
 

@@ -20,6 +20,14 @@ struct NcaFsHeaderInspectionResult {
     bool success = false;
     std::string error;
     std::vector<NcaFsHeaderEntryInspection> entries;
+
+    std::size_t inspected_count = 0;
+    std::size_t hash_valid_count = 0;
+    std::size_t hash_invalid_count = 0;
+    std::size_t header_valid_count = 0;
+    std::size_t header_invalid_count = 0;
+    std::size_t supported_count = 0;
+    std::size_t unsupported_count = 0;
 };
 
 // Recibe la cabecera NCA completa, ya descifrada mediante AES-XTS.
