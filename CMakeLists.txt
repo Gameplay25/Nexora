@@ -176,3 +176,8 @@ add_executable(key_manager_test
     tests/key_manager_test.cpp
 )
 target_link_libraries(key_manager_test PRIVATE nexora_core)
+
+add_executable(nca_header_inspector_test
+    tests/nca_header_inspector_test.cpp
+)
+target_link_libraries(nca_header_inspector_test PRIVATE nexora_core)
