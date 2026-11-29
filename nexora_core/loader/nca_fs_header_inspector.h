@@ -1,9 +1,11 @@
 #pragma once
 
 #include "nca_fs_header.h"
+#include "nca_integrity_meta.h"
 #include "nca_header_crypto.h"
 #include "nca_parser.h"
 
+#include <array>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -13,7 +15,12 @@ namespace Nexora::Loader {
 struct NcaFsHeaderEntryInspection {
     std::size_t section_index = 0;
     bool hash_valid = false;
+
+    // Copia exacta de los 0x200 bytes del FS Header descifrado.
+    std::array<std::uint8_t, NcaFsHeaderSize> raw_header{};
+
     NcaFsHeaderResult header;
+    NcaIntegrityMetaInfoResult integrity_meta;
 };
 
 struct NcaFsHeaderInspectionResult {

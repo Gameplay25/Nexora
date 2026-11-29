@@ -1,5 +1,6 @@
 #include "nca_fs_header_inspector.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <new>
@@ -69,6 +70,12 @@ NcaFsHeaderInspectionResult InspectNcaFsHeaders(
             NcaFsHeaderEntryInspection entry;
             entry.section_index = i;
 
+            std::copy_n(
+                decrypted_header.data() + header_offset,
+                NcaFsHeaderSize,
+                entry.raw_header.begin()
+            );
+
             entry.hash_valid = VerifyFsHeaderHash(
                 decrypted_header.data() + header_offset,
                 decrypted_header.data() + hash_offset
@@ -81,6 +88,18 @@ NcaFsHeaderInspectionResult InspectNcaFsHeaders(
                 decrypted_header.data() + header_offset,
                 NcaFsHeaderSize
             );
+
+            if (entry.header.valid &&
+                (entry.header.info.hash_type ==
+                     NcaFsHashType::HierarchicalIntegrity ||
+                 entry.header.info.hash_type ==
+                     NcaFsHashType::HierarchicalIntegritySha3)) {
+
+                entry.integrity_meta = ParseNcaIntegrityMetaInfo(
+                    entry.raw_header.data() + 0x08,
+                    NcaFsHeaderSize - 0x08
+                );
+            }
 
             result.entries.push_back(std::move(entry));
         }

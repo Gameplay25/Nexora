@@ -89,6 +89,10 @@ int main() {
                       NcaFsType::PartitionFs,
               "PartitionFS header parsed");
 
+        Check(result.entries[0].raw_header[0] == 2 &&
+                  result.entries[0].raw_header[2] == 1,
+              "original FS Header bytes preserved");
+
         Check(result.inspected_count == 1 &&
                   result.hash_valid_count == 1 &&
                   result.header_valid_count == 1 &&
