@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cstdint>
 
 #include "cpu/decoder.h"
 
@@ -92,6 +93,54 @@ int main() {
 
     std::cout << "Rechazo de B.cond con bit reservado: OK\n";
 
+    // LDR X0, [X1, #-8]! (pre-indexed)
+    auto encode_indexed = [](unsigned size, unsigned operation, int offset,
+                             unsigned mode, unsigned rn, unsigned rt) {
+        return static_cast<std::uint32_t>(
+            0x38000000U | (size << 30) | (operation << 22) |
+            ((static_cast<unsigned>(offset) & 0x1FFU) << 12) |
+            (mode << 10) | (rn << 5) | rt);
+    };
+
+    auto pre_load = ARM64Decoder::Decode(
+        encode_indexed(3, 1, -8, 3, 1, 0));
+    if (!pre_load.IsValid() ||
+        pre_load.type != InstructionType::LoadStoreImmediate) return 31;
+    if (pre_load.memory_size != 8 ||
+        !pre_load.memory_load ||
+        pre_load.memory_offset != -8) return 32;
+    if (pre_load.memory_address_mode != 3 ||
+        pre_load.rn != 1 || pre_load.rd != 0) return 33;
+    std::cout << "Decodificacion LDR pre-indexado: OK\n";
+
+    // STR W3, [X2], #12 (post-indexed)
+    auto post_store = ARM64Decoder::Decode(
+        encode_indexed(2, 0, 12, 1, 2, 3));
+    if (!post_store.IsValid() ||
+        post_store.type != InstructionType::LoadStoreImmediate) return 34;
+    if (post_store.memory_size != 4 ||
+        post_store.memory_load ||
+        post_store.memory_offset != 12) return 35;
+    if (post_store.memory_address_mode != 1 ||
+        post_store.rn != 2 || post_store.rd != 3) return 36;
+    std::cout << "Decodificacion STR post-indexado: OK\n";
+
+    auto min_offset = ARM64Decoder::Decode(
+        encode_indexed(0, 1, -256, 3, 4, 5));
+    if (!min_offset.IsValid() || min_offset.memory_offset != -256) return 37;
+
+    auto max_offset = ARM64Decoder::Decode(
+        encode_indexed(1, 1, 255, 1, 4, 5));
+    if (!max_offset.IsValid() || max_offset.memory_offset != 255) return 38;
+    std::cout << "Limites del inmediato con signo: OK\n";
+
+    if (ARM64Decoder::Decode(
+        encode_indexed(3, 1, 0, 0, 1, 0)).IsValid()) return 39;
+    if (ARM64Decoder::Decode(
+        encode_indexed(3, 2, 0, 3, 1, 0)).IsValid()) return 40;
+    if (ARM64Decoder::Decode(
+        encode_indexed(3, 1, 0, 3, 1, 0) | 0x04000000U).IsValid()) return 41;
+    std::cout << "Rechazo de modos y operaciones no soportados: OK\n";
     auto invalid = ARM64Decoder::Decode(0xFFFFFFFFU);
 
     if (invalid.IsValid()) return 30;

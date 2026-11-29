@@ -478,7 +478,12 @@ bool ARM64Interpreter::Execute(
         return false;
     }
 
-    if (instruction.type != InstructionType::LoadStoreUnsignedImmediate) {
+    const bool unsigned_offset =
+        instruction.type == InstructionType::LoadStoreUnsignedImmediate;
+    const bool indexed =
+        instruction.type == InstructionType::LoadStoreImmediate;
+
+    if (!unsigned_offset && !indexed) {
         return Execute(state, instruction);
     }
 
@@ -491,14 +496,61 @@ bool ARM64Interpreter::Execute(
         state, instruction.rn, true, true
     );
 
-    const std::uint64_t offset =
-        static_cast<std::uint64_t>(instruction.immediate) * size;
+    std::uint64_t address = base;
+    std::uint64_t updated_base = base;
+    bool writeback = false;
 
-    if (offset > std::numeric_limits<std::uint64_t>::max() - base) {
-        return false;
+    if (unsigned_offset) {
+        const std::uint64_t offset =
+            static_cast<std::uint64_t>(instruction.immediate) * size;
+
+        if (offset > std::numeric_limits<std::uint64_t>::max() - base) {
+            return false;
+        }
+
+        address = base + offset;
+    } else {
+        if (instruction.memory_address_mode != 1 &&
+            instruction.memory_address_mode != 3) {
+            return false;
+        }
+
+        if (instruction.rn == instruction.rd &&
+            instruction.rn != 31) {
+            return false;
+        }
+
+        const std::int64_t signed_offset = instruction.memory_offset;
+        std::uint64_t adjusted = base;
+
+        if (signed_offset >= 0) {
+            const std::uint64_t delta =
+                static_cast<std::uint64_t>(signed_offset);
+
+            if (delta > std::numeric_limits<std::uint64_t>::max() - base) {
+                return false;
+            }
+
+            adjusted = base + delta;
+        } else {
+            const std::uint64_t delta =
+                static_cast<std::uint64_t>(-signed_offset);
+
+            if (delta > base) {
+                return false;
+            }
+
+            adjusted = base - delta;
+        }
+
+        updated_base = adjusted;
+        writeback = true;
+
+        // Mode 3: pre-index. Mode 1: post-index.
+        if (instruction.memory_address_mode == 3) {
+            address = adjusted;
+        }
     }
-
-    const std::uint64_t address = base + offset;
 
     if (instruction.memory_load) {
         std::uint64_t value = 0;
@@ -530,9 +582,16 @@ bool ARM64Interpreter::Execute(
                 return false;
         }
 
-        if (!success) return false;
+        if (!success) {
+            return false;
+        }
 
         WriteRegister(state, instruction.rd, value, size == 8, false);
+
+        if (writeback) {
+            WriteRegister(state, instruction.rn, updated_base, true, true);
+        }
+
         return true;
     }
 
@@ -540,18 +599,41 @@ bool ARM64Interpreter::Execute(
         state, instruction.rd, size == 8, false
     );
 
+    bool success = false;
+
     switch (size) {
         case 1:
-            return memory.Write8(address, static_cast<std::uint8_t>(value));
+            success = memory.Write8(
+                address, static_cast<std::uint8_t>(value)
+            );
+            break;
         case 2:
-            return memory.Write16(address, static_cast<std::uint16_t>(value));
+            success = memory.Write16(
+                address, static_cast<std::uint16_t>(value)
+            );
+            break;
         case 4:
-            return memory.Write32(address, static_cast<std::uint32_t>(value));
+            success = memory.Write32(
+                address, static_cast<std::uint32_t>(value)
+            );
+            break;
         case 8:
-            return memory.Write64(address, value);
+            success = memory.Write64(address, value);
+            break;
         default:
             return false;
     }
+
+    if (!success) {
+        return false;
+    }
+
+    if (writeback) {
+        WriteRegister(state, instruction.rn, updated_base, true, true);
+    }
+
+    return true;
 }
+
 
 }

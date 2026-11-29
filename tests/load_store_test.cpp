@@ -26,6 +26,22 @@ static std::uint32_t Encode(
         rt;
 }
 
+static std::uint32_t EncodeIndexed(
+    bool load, unsigned size, int offset,
+    unsigned mode, unsigned rn, unsigned rt
+) {
+    const unsigned code =
+        size == 1 ? 0 : size == 2 ? 1 : size == 4 ? 2 : 3;
+
+    return 0x38000000U |
+        (code << 30) |
+        (load ? (1U << 22) : 0U) |
+        ((static_cast<unsigned>(offset) & 0x1FFU) << 12) |
+        (mode << 10) |
+        (rn << 5) |
+        rt;
+}
+
 static bool Setup(
     MemoryManager& memory,
     MemoryPermission permissions =
@@ -175,6 +191,182 @@ int main() {
     std::cout << "Rechazo de desbordamiento de dirección: OK\n";
 
     {
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 25;
+
+        CPUState state;
+        state.WriteX(1, 0x1010);
+
+        if (!memory.Write64(0x1008, 0x1122334455667788ULL)) return 26;
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 8, -8, 3, 1, 3)
+        );
+
+        if (!load.IsValid()) return 27;
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 28;
+        if (state.ReadX(3) != 0x1122334455667788ULL) return 29;
+        if (state.ReadX(1) != 0x1008) return 30;
+    }
+
+    std::cout << "LDR pre-indexado con offset negativo: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 31;
+
+        CPUState state;
+        state.WriteX(1, 0x1000);
+
+        if (!memory.Write64(0x1000, 0x8877665544332211ULL)) return 32;
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 8, 8, 1, 1, 3)
+        );
+
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 33;
+        if (state.ReadX(3) != 0x8877665544332211ULL) return 34;
+        if (state.ReadX(1) != 0x1008) return 35;
+    }
+
+    std::cout << "LDR post-indexado con offset positivo: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 36;
+
+        CPUState state;
+        state.WriteX(1, 0x1000);
+        state.WriteX(2, 0xAABBCCDDEEFF0011ULL);
+
+        auto store = ARM64Decoder::Decode(
+            EncodeIndexed(false, 8, 16, 3, 1, 2)
+        );
+
+        if (!ARM64Interpreter::Execute(state, store, memory)) return 37;
+
+        std::uint64_t value = 0;
+        if (!memory.Read64(0x1010, value)) return 38;
+        if (value != 0xAABBCCDDEEFF0011ULL) return 39;
+        if (state.ReadX(1) != 0x1010) return 40;
+    }
+
+    std::cout << "STR pre-indexado con offset positivo: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 41;
+
+        CPUState state;
+        state.WriteX(1, 0x1010);
+        state.WriteX(2, 0x123456789ABCDEF0ULL);
+
+        auto store = ARM64Decoder::Decode(
+            EncodeIndexed(false, 8, -8, 1, 1, 2)
+        );
+
+        if (!ARM64Interpreter::Execute(state, store, memory)) return 42;
+
+        std::uint64_t value = 0;
+        if (!memory.Read64(0x1010, value)) return 43;
+        if (value != 0x123456789ABCDEF0ULL) return 44;
+        if (state.ReadX(1) != 0x1008) return 45;
+    }
+
+    std::cout << "STR post-indexado con offset negativo: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 46;
+
+        CPUState state;
+        state.SetStackPointer(0x1010);
+
+        if (!memory.Write32(0x100C, 0xDEADBEEF)) return 47;
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 4, -4, 3, 31, 5)
+        );
+
+        if (!ARM64Interpreter::Execute(state, load, memory)) return 48;
+        if (state.ReadW(5) != 0xDEADBEEF) return 49;
+        if (state.StackPointer() != 0x100C) return 50;
+    }
+
+    std::cout << "SP como base con writeback: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 51;
+
+        CPUState state;
+        state.WriteX(1, 0x1FFF);
+        state.WriteX(3, 0xAABBCCDD);
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 4, 1, 3, 1, 3)
+        );
+
+        if (ARM64Interpreter::Execute(state, load, memory)) return 52;
+        if (state.ReadX(1) != 0x1FFF) return 53;
+        if (state.ReadX(3) != 0xAABBCCDD) return 54;
+    }
+
+    std::cout << "Fallo pre-indexado sin modificar registros: OK\n";
+
+    {
+        MemoryManager memory;
+        if (!Setup(memory)) return 55;
+
+        CPUState state;
+        state.WriteX(1, 0x2000);
+        state.WriteX(3, 0xAABBCCDD);
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 4, -1, 1, 1, 3)
+        );
+
+        if (ARM64Interpreter::Execute(state, load, memory)) return 56;
+        if (state.ReadX(1) != 0x2000) return 57;
+        if (state.ReadX(3) != 0xAABBCCDD) return 58;
+    }
+
+    std::cout << "Fallo post-indexado sin modificar registros: OK\n";
+
+    {
+        CPUState state;
+        state.WriteX(1, 0);
+        state.WriteX(3, 0xCAFEBABE);
+
+        MemoryManager memory;
+        if (!Setup(memory)) return 59;
+
+        auto load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 4, -1, 3, 1, 3)
+        );
+
+        if (ARM64Interpreter::Execute(state, load, memory)) return 60;
+        if (state.ReadX(1) != 0) return 61;
+        if (state.ReadX(3) != 0xCAFEBABE) return 62;
+    }
+
+    std::cout << "Rechazo de underflow en dirección indexada: OK\n";
+
+    {
+        auto overlap_load = ARM64Decoder::Decode(
+            EncodeIndexed(true, 8, 8, 3, 1, 1)
+        );
+        auto overlap_store = ARM64Decoder::Decode(
+            EncodeIndexed(false, 8, 8, 3, 1, 1)
+        );
+
+        if (overlap_load.IsValid()) return 63;
+        if (overlap_store.IsValid()) return 64;
+    }
+
+    std::cout << "Rechazo de solapamiento base/dato: OK\n";
+
         auto signed_load = ARM64Decoder::Decode(0xF9800000U);
         auto simd_load = ARM64Decoder::Decode(
             Encode(true, 4, 0, 1, 2) | (1U << 26)
