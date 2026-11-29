@@ -8,6 +8,23 @@ DecodedInstruction ARM64Decoder::Decode(
     DecodedInstruction result{};
     result.raw = instruction;
 
+    // B.cond
+    if ((instruction & 0xFF000010U) == 0x54000000U) {
+        result.type = InstructionType::BranchConditional;
+
+        std::int32_t immediate =
+            static_cast<std::int32_t>((instruction >> 5) & 0x7FFFFU);
+
+        if (immediate & 0x40000) {
+            immediate |= ~0x7FFFF;
+        }
+
+        result.branch_offset = immediate * 4;
+        result.condition = instruction & 0xF;
+
+        return result;
+    }
+
     // ADD/SUB immediate
     if ((instruction & 0x1F000000U) == 0x11000000U) {
         result.type = InstructionType::AddSubImmediate;
@@ -19,10 +36,9 @@ DecodedInstruction ARM64Decoder::Decode(
         result.rd = instruction & 0x1F;
         result.rn = (instruction >> 5) & 0x1F;
 
-        result.immediate =
-            static_cast<std::uint16_t>(
-                (instruction >> 10) & 0xFFF
-            );
+        result.immediate = static_cast<std::uint16_t>(
+            (instruction >> 10) & 0xFFF
+        );
 
         result.shift = ShiftType::LSL;
         result.shift_amount =
@@ -39,15 +55,15 @@ DecodedInstruction ARM64Decoder::Decode(
         result.subtract = (instruction >> 30) & 1;
         result.set_flags = (instruction >> 29) & 1;
 
-        result.shift =
-            static_cast<ShiftType>((instruction >> 22) & 3);
+        result.shift = static_cast<ShiftType>(
+            (instruction >> 22) & 3
+        );
 
         result.rm = (instruction >> 16) & 0x1F;
         result.rn = (instruction >> 5) & 0x1F;
         result.rd = instruction & 0x1F;
 
-        result.shift_amount =
-            (instruction >> 10) & 0x3F;
+        result.shift_amount = (instruction >> 10) & 0x3F;
 
         if (!result.is_64_bit && result.shift_amount > 31) {
             return DecodedInstruction{};
@@ -65,26 +81,23 @@ DecodedInstruction ARM64Decoder::Decode(
         result.type = InstructionType::LogicalShiftedRegister;
 
         result.is_64_bit = (instruction >> 31) & 1;
-        result.logical_operation =
-            (instruction >> 29) & 3;
-
+        result.logical_operation = (instruction >> 29) & 3;
         result.invert = (instruction >> 21) & 1;
 
-        result.shift =
-            static_cast<ShiftType>((instruction >> 22) & 3);
+        result.shift = static_cast<ShiftType>(
+            (instruction >> 22) & 3
+        );
 
         result.rm = (instruction >> 16) & 0x1F;
         result.rn = (instruction >> 5) & 0x1F;
         result.rd = instruction & 0x1F;
 
-        result.shift_amount =
-            (instruction >> 10) & 0x3F;
+        result.shift_amount = (instruction >> 10) & 0x3F;
 
         if (!result.is_64_bit && result.shift_amount > 31) {
             return DecodedInstruction{};
         }
 
-        // MOV Xd, Xm is an alias of ORR Xd, XZR, Xm.
         result.move_alias =
             result.logical_operation == 1 &&
             !result.invert &&

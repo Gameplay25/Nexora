@@ -30,8 +30,7 @@ int main() {
     auto add_register = ARM64Decoder::Decode(0x8B0600A4U);
 
     if (!add_register.IsValid()) return 10;
-    if (add_register.type !=
-        InstructionType::AddSubShiftedRegister) return 11;
+    if (add_register.type != InstructionType::AddSubShiftedRegister) return 11;
     if (add_register.subtract) return 12;
     if (add_register.rd != 4 ||
         add_register.rn != 5 ||
@@ -50,27 +49,52 @@ int main() {
 
     std::cout << "Decodificacion SUB entre registros: OK\n";
 
-    // MOV X10, X11 (alias de ORR)
+    // MOV X10, X11
     auto move = ARM64Decoder::Decode(0xAA0B03EAU);
 
     if (!move.IsValid()) return 17;
-    if (move.type !=
-        InstructionType::LogicalShiftedRegister) return 18;
+    if (move.type != InstructionType::LogicalShiftedRegister) return 18;
     if (!move.move_alias) return 19;
     if (move.rd != 10 || move.rm != 11) return 20;
 
     std::cout << "Deteccion del alias MOV: OK\n";
 
-    // ADD con desplazamiento ROR: codificacion reservada
+    // ADD con ROR reservado
     auto invalid_ror = ARM64Decoder::Decode(0x8BC600A4U);
 
     if (invalid_ror.IsValid()) return 21;
 
     std::cout << "Rechazo de ROR reservado en ADD: OK\n";
 
+    // B.EQ +8
+    auto branch_forward = ARM64Decoder::Decode(0x54000040U);
+
+    if (!branch_forward.IsValid()) return 22;
+    if (branch_forward.type != InstructionType::BranchConditional) return 23;
+    if (branch_forward.branch_offset != 8) return 24;
+    if (branch_forward.condition != 0) return 25;
+
+    std::cout << "Decodificacion B.EQ hacia delante: OK\n";
+
+    // B.NE -4
+    auto branch_backward = ARM64Decoder::Decode(0x54FFFFE1U);
+
+    if (!branch_backward.IsValid()) return 26;
+    if (branch_backward.branch_offset != -4) return 27;
+    if (branch_backward.condition != 1) return 28;
+
+    std::cout << "Decodificacion B.NE hacia atras: OK\n";
+
+    // Bit reservado de B.cond
+    auto invalid_branch = ARM64Decoder::Decode(0x54000010U);
+
+    if (invalid_branch.IsValid()) return 29;
+
+    std::cout << "Rechazo de B.cond con bit reservado: OK\n";
+
     auto invalid = ARM64Decoder::Decode(0xFFFFFFFFU);
 
-    if (invalid.IsValid()) return 22;
+    if (invalid.IsValid()) return 30;
 
     std::cout << "Rechazo de instruccion desconocida: OK\n";
     std::cout << "NEXORA ARM64 DECODER: todas las pruebas superadas\n";

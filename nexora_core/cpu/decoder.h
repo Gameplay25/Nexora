@@ -8,7 +8,8 @@ enum class InstructionType : std::uint8_t {
     Unknown,
     AddSubImmediate,
     AddSubShiftedRegister,
-    LogicalShiftedRegister
+    LogicalShiftedRegister,
+    BranchConditional
 };
 
 enum class ShiftType : std::uint8_t {
@@ -20,7 +21,6 @@ enum class ShiftType : std::uint8_t {
 
 struct DecodedInstruction {
     InstructionType type = InstructionType::Unknown;
-
     std::uint32_t raw = 0;
 
     std::uint8_t rd = 0;
@@ -29,10 +29,11 @@ struct DecodedInstruction {
 
     std::uint16_t immediate = 0;
     std::uint8_t shift_amount = 0;
-
     ShiftType shift = ShiftType::LSL;
 
     std::uint8_t logical_operation = 0;
+    std::uint8_t condition = 0;
+    std::int32_t branch_offset = 0;
 
     bool is_64_bit = false;
     bool subtract = false;

@@ -126,8 +126,7 @@ void UpdateArithmeticFlags(
         if (is_64_bit) {
             flags.carry = result < lhs;
         } else {
-            flags.carry =
-                (lhs + rhs) > UINT32_MAX;
+            flags.carry = (lhs + rhs) > UINT32_MAX;
         }
 
         flags.overflow =
@@ -154,6 +153,33 @@ void UpdateLogicalFlags(
     state.SetFlags(flags);
 }
 
+bool ConditionPassed(
+    const ProcessorFlags& flags,
+    std::uint8_t condition
+) {
+    switch (condition) {
+        case 0:  return flags.zero;                         // EQ
+        case 1:  return !flags.zero;                        // NE
+        case 2:  return flags.carry;                        // CS
+        case 3:  return !flags.carry;                       // CC
+        case 4:  return flags.negative;                     // MI
+        case 5:  return !flags.negative;                    // PL
+        case 6:  return flags.overflow;                     // VS
+        case 7:  return !flags.overflow;                    // VC
+        case 8:  return flags.carry && !flags.zero;         // HI
+        case 9:  return !flags.carry || flags.zero;         // LS
+        case 10: return flags.negative == flags.overflow;   // GE
+        case 11: return flags.negative != flags.overflow;   // LT
+        case 12: return !flags.zero &&
+                        flags.negative == flags.overflow;  // GT
+        case 13: return flags.zero ||
+                        flags.negative != flags.overflow;  // LE
+        case 14: return true;                               // AL
+        case 15: return true;                              // NV en AArch64
+        default: return false;                              // NV/reserved
+    }
+}
+
 }
 
 bool ARM64Interpreter::Execute(
@@ -162,6 +188,23 @@ bool ARM64Interpreter::Execute(
 ) {
     if (!instruction.IsValid()) {
         return false;
+    }
+
+    if (instruction.type == InstructionType::BranchConditional) {
+        if (instruction.condition > 15) {
+            return false;
+        }
+
+        if (ConditionPassed(state.Flags(), instruction.condition)) {
+            state.SetProgramCounter(
+                state.ProgramCounter() +
+                static_cast<std::uint64_t>(
+                    static_cast<std::int64_t>(instruction.branch_offset)
+                )
+            );
+        }
+
+        return true;
     }
 
     const bool is_64_bit = instruction.is_64_bit;
@@ -257,19 +300,19 @@ bool ARM64Interpreter::Execute(
             std::uint64_t result = 0;
 
             switch (instruction.logical_operation) {
-                case 0: // AND
+                case 0:
                     result = lhs & rhs;
                     break;
 
-                case 1: // ORR
+                case 1:
                     result = lhs | rhs;
                     break;
 
-                case 2: // EOR
+                case 2:
                     result = lhs ^ rhs;
                     break;
 
-                case 3: // ANDS
+                case 3:
                     result = lhs & rhs;
                     break;
 
