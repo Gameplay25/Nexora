@@ -11,6 +11,10 @@ add_library(nexora_core STATIC
     nexora_core/cpu/cpu_state.cpp
     nexora_core/cpu/decoder.cpp
     nexora_core/cpu/interpreter.cpp
+    nexora_core/cpu/nce_block_builder.cpp
+    nexora_core/cpu/nce_executable_memory.cpp
+    nexora_core/cpu/nce_native_translator.cpp
+    nexora_core/cpu/nce_execution_engine.cpp
     nexora_core/memory/memory.cpp
     nexora_core/memory/memory_map.cpp
     nexora_core/memory/memory_manager.cpp
@@ -27,9 +31,26 @@ add_library(nexora_core STATIC
     nexora_core/loader/nca_section_reader.cpp
     nexora_core/loader/nca_fs_header.cpp
     nexora_core/loader/nca_integrity_meta.cpp
+    nexora_core/loader/romfs_ivfc_header.cpp
+    nexora_core/loader/romfs_header.cpp
+    nexora_core/loader/romfs_entry.cpp
+    nexora_core/loader/romfs_metadata_reader.cpp
+    nexora_core/loader/romfs_tree_reader.cpp
+    nexora_core/loader/romfs_file_reader.cpp
+    nexora_core/loader/romfs_filesystem.cpp
+    nexora_core/loader/aes_ctr_reader.cpp
+    nexora_core/loader/nca_ctr_section_reader.cpp
+    nexora_core/loader/aes128_ecb.cpp
+    nexora_core/loader/nca_key_area_decryptor.cpp
+    nexora_core/loader/nca_key_area_derivation.cpp
+    nexora_core/loader/romfs_inspector.cpp
     nexora_core/loader/nca_fs_header_inspector.cpp
     nexora_core/loader/partition_fs_inspector.cpp
     nexora_core/loader/nca_header_crypto.cpp
+    nexora_core/loader/nca_encrypted_key_area.cpp
+    nexora_core/loader/nca_key_area_context.cpp
+    nexora_core/loader/nca_key_generation.cpp
+    nexora_core/loader/nca_key_area_pipeline.cpp
     nexora_core/loader/nca_header_inspector.cpp
     nexora_core/loader/xci_nca_inspector.cpp
     nexora_core/loader/nsp_nca_inspector.cpp
@@ -195,6 +216,21 @@ add_executable(nca_header_inspector_test
 )
 target_link_libraries(nca_header_inspector_test PRIVATE nexora_core)
 
+add_executable(nexora_nca_encrypted_key_area_test
+    tests/nca_encrypted_key_area_test.cpp
+)
+target_link_libraries(nexora_nca_encrypted_key_area_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_key_area_context_test
+    tests/nca_key_area_context_test.cpp
+)
+target_link_libraries(nexora_nca_key_area_context_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_key_generation_test
+    tests/nca_key_generation_test.cpp
+)
+target_link_libraries(nexora_nca_key_generation_test PRIVATE nexora_core)
+
 add_executable(nexora_xci_nca_inspector_test
     tests/xci_nca_inspector_test.cpp
 )
@@ -230,6 +266,74 @@ add_executable(nexora_nca_integrity_meta_test
 )
 target_link_libraries(nexora_nca_integrity_meta_test PRIVATE nexora_core)
 
+add_executable(nexora_romfs_ivfc_header_test
+    tests/romfs_ivfc_header_test.cpp
+)
+target_link_libraries(nexora_romfs_ivfc_header_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_inspector_test
+    tests/romfs_inspector_test.cpp
+)
+target_link_libraries(nexora_romfs_inspector_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_metadata_reader_test
+    tests/romfs_metadata_reader_test.cpp
+)
+target_link_libraries(nexora_romfs_metadata_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_tree_reader_test
+    tests/romfs_tree_reader_test.cpp
+)
+target_link_libraries(nexora_romfs_tree_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_file_reader_test
+    tests/romfs_file_reader_test.cpp
+)
+target_link_libraries(nexora_romfs_file_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_filesystem_test
+    tests/romfs_filesystem_test.cpp
+)
+target_link_libraries(nexora_romfs_filesystem_test PRIVATE nexora_core)
+
+add_executable(nexora_aes_ctr_reader_test
+    tests/aes_ctr_reader_test.cpp
+)
+target_link_libraries(nexora_aes_ctr_reader_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_key_area_derivation_test
+    tests/nca_key_area_derivation_test.cpp
+)
+target_link_libraries(nexora_nca_key_area_derivation_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_key_area_decryptor_test
+    tests/nca_key_area_decryptor_test.cpp
+)
+target_link_libraries(nexora_nca_key_area_decryptor_test PRIVATE nexora_core)
+
+add_executable(nexora_nca_key_area_pipeline_test
+    tests/nca_key_area_pipeline_test.cpp
+)
+target_link_libraries(nexora_nca_key_area_pipeline_test PRIVATE nexora_core)
+
+add_executable(nexora_aes128_ecb_test
+    tests/aes128_ecb_test.cpp
+)
+target_link_libraries(nexora_aes128_ecb_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_entry_test
+    tests/romfs_entry_test.cpp
+)
+target_link_libraries(nexora_romfs_entry_test PRIVATE nexora_core)
+
+add_executable(nexora_romfs_header_test
+    tests/romfs_header_test.cpp
+)
+target_link_libraries(nexora_romfs_header_test PRIVATE nexora_core)
+
+
+
+
 
 add_executable(nexora_nca_section_pfs0_test
     tests/nca_section_pfs0_test.cpp
@@ -240,3 +344,37 @@ add_executable(nexora_partition_fs_inspector_test
     tests/partition_fs_inspector_test.cpp
 )
 target_link_libraries(nexora_partition_fs_inspector_test PRIVATE nexora_core)
+
+add_executable(nexora_nce_block_builder_test
+    tests/nce_block_builder_test.cpp
+)
+target_link_libraries(nexora_nce_block_builder_test PRIVATE nexora_core)
+
+
+add_executable(nexora_nce_executable_memory_test
+    tests/nce_executable_memory_test.cpp
+)
+target_link_libraries(nexora_nce_executable_memory_test PRIVATE nexora_core)
+
+
+add_executable(nexora_nce_native_translator_test
+    tests/nce_native_translator_test.cpp
+)
+target_link_libraries(nexora_nce_native_translator_test PRIVATE nexora_core)
+
+add_executable(nexora_nce_execution_engine_test
+    tests/nce_execution_engine_test.cpp
+)
+target_link_libraries(nexora_nce_execution_engine_test PRIVATE nexora_core)
+
+
+add_executable(nexora_nca_ctr_section_reader_test
+    tests/nca_ctr_section_reader_test.cpp
+)
+target_link_libraries(nexora_nca_ctr_section_reader_test PRIVATE nexora_core)
+
+
+add_executable(nexora_nca_fs_header_ctr_test
+    tests/nca_fs_header_ctr_test.cpp
+)
+target_link_libraries(nexora_nca_fs_header_ctr_test PRIVATE nexora_core)

@@ -1,11 +1,20 @@
 #include "nca_fs_header.h"
 
+#include <algorithm>
+
 namespace Nexora::Loader {
 namespace {
 
 std::uint16_t ReadU16Le(const std::uint8_t* data) {
     return static_cast<std::uint16_t>(data[0]) |
         (static_cast<std::uint16_t>(data[1]) << 8);
+}
+
+std::uint32_t ReadU32Le(const std::uint8_t* data) {
+    return static_cast<std::uint32_t>(data[0]) |
+        (static_cast<std::uint32_t>(data[1]) << 8) |
+        (static_cast<std::uint32_t>(data[2]) << 16) |
+        (static_cast<std::uint32_t>(data[3]) << 24);
 }
 
 NcaFsType DecodeFsType(std::uint8_t value) {
@@ -64,6 +73,14 @@ NcaFsHeaderResult ParseNcaFsHeader(
         result.error = "Unsupported NCA FS header version";
         return result;
     }
+
+    result.info.generation = ReadU32Le(data + 0x140);
+    result.info.secure_value = ReadU32Le(data + 0x144);
+    std::copy_n(
+        data + 0x140,
+        result.info.section_ctr.size(),
+        result.info.section_ctr.begin()
+    );
 
     result.info.raw_fs_type = data[0x02];
     result.info.raw_hash_type = data[0x03];

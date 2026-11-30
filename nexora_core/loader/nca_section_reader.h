@@ -17,13 +17,15 @@ public:
         FileReader& reader,
         std::uint64_t nca_offset,
         std::uint64_t nca_size,
-        const NcaSection& section
-    );
+        const NcaSection& section,
+        std::uint8_t section_index = 0xFF);
 
     void Close();
 
     bool IsOpen() const;
     std::uint64_t Size() const;
+    std::uint8_t SectionIndex() const;
+    std::uint64_t NcaOffsetInNca() const;
 
     bool Read(
         std::uint64_t offset,
@@ -40,7 +42,9 @@ public:
 private:
     FileReader* reader_ = nullptr;
     std::uint64_t absolute_offset_ = 0;
+    std::uint64_t nca_offset_in_nca_ = 0;
     std::uint64_t size_ = 0;
+    std::uint8_t section_index_ = 0xFF;
 };
 
 }

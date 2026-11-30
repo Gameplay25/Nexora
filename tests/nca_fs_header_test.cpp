@@ -135,6 +135,48 @@ int main() {
               "unknown metadata hash type handled safely");
     }
 
+
+    {
+        auto data = MakeHeader();
+
+        // generation = 0x12345678
+        data[0x140] = 0x78;
+        data[0x141] = 0x56;
+        data[0x142] = 0x34;
+        data[0x143] = 0x12;
+
+        // secure_value = 0xA1B2C3D4
+        data[0x144] = 0xD4;
+        data[0x145] = 0xC3;
+        data[0x146] = 0xB2;
+        data[0x147] = 0xA1;
+
+        const auto result = ParseNcaFsHeader(data.data(), data.size());
+
+        Check(result.valid, "generation and secure value header accepted");
+        Check(
+            result.info.generation == 0x12345678,
+            "generation decoded as little-endian u32"
+        );
+        Check(
+            result.info.secure_value == 0xA1B2C3D4,
+            "secure value decoded as little-endian u32"
+        );
+    }
+
+    {
+        auto data = MakeHeader();
+
+        const auto result = ParseNcaFsHeader(data.data(), data.size());
+
+        Check(
+            result.valid &&
+            result.info.generation == 0 &&
+            result.info.secure_value == 0,
+            "zero generation and secure value accepted"
+        );
+    }
+
     if (failures != 0) {
         std::cerr << failures << " test(s) failed\n";
         return 1;

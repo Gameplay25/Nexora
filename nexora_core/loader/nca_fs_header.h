@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -44,6 +45,15 @@ enum class NcaFsMetadataHashType : std::uint8_t {
 
 struct NcaFsHeaderInfo {
     std::uint16_t version = 0;
+
+    // Metadatos adicionales del FS Header.
+    // No deben interpretarse como un contador AES-CTR.
+    std::uint32_t generation = 0;
+    std::uint32_t secure_value = 0;
+
+    // Bytes originales del rango FS Header [0x140, 0x148).
+    // Se conservan sin reinterpretar para la construcción AES-CTR.
+    std::array<std::uint8_t, 8> section_ctr{};
 
     std::uint8_t raw_fs_type = 0;
     std::uint8_t raw_hash_type = 0;

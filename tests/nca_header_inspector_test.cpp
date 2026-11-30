@@ -336,6 +336,12 @@ bool RunValidVersionTest(
     NcaHeaderBuffer encrypted =
         MakePlainHeader(magic);
 
+    // Patrón conocido para verificar la extracción tras AES-XTS.
+    for (std::size_t i = 0; i < NcaEncryptedKeyAreaSize; ++i) {
+        encrypted[NcaEncryptedKeyAreaOffset + i] =
+            static_cast<std::uint8_t>((i * 17 + 3) & 0xFF);
+    }
+
     if (!EncryptHeader(encrypted, key, expected_version) ||
         !WriteFixture(encrypted)) {
         std::cout << "FALLO: " << name
@@ -359,7 +365,7 @@ bool RunValidVersionTest(
         key
     );
 
-    const bool passed =
+    bool passed =
         result.success &&
         result.version == expected_version &&
         result.nca.valid &&
@@ -369,7 +375,21 @@ bool RunValidVersionTest(
         result.nca.info.content_index == 0x12345678 &&
         result.nca.info.sections[0].present &&
         result.nca.info.sections[0].offset == 0xC00 &&
-        result.nca.info.sections[0].size == 0x400;
+        result.nca.info.sections[0].size == 0x400 &&
+        result.encrypted_key_area.success &&
+        !result.encrypted_key_area.info.all_zero;
+
+    if (passed) {
+        for (std::size_t i = 0; i < NcaEncryptedKeyAreaSize; ++i) {
+            const auto expected =
+                static_cast<std::uint8_t>((i * 17 + 3) & 0xFF);
+
+            if (result.encrypted_key_area.info.bytes[i] != expected) {
+                passed = false;
+                break;
+            }
+        }
+    }
 
     reader.Close();
     std::remove(TestPath);

@@ -21,6 +21,7 @@ public:
     bool Write16(std::uint64_t address, std::uint16_t value);
 
     bool Read32(std::uint64_t address, std::uint32_t& value) const;
+    bool Fetch32(std::uint64_t address, std::uint32_t& instruction) const;
     bool Write32(std::uint64_t address, std::uint32_t value);
 
     bool Read64(std::uint64_t address, std::uint64_t& value) const;

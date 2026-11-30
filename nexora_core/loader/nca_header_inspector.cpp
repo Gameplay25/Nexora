@@ -61,6 +61,17 @@ NcaHeaderInspection InspectNcaHeader(
         return result;
     }
 
+    // Extrae el area cifrada de claves sin intentar descifrarla.
+    result.encrypted_key_area = ParseNcaEncryptedKeyArea(
+        header.data(),
+        header.size()
+    );
+
+    if (!result.encrypted_key_area.success) {
+        result.error = result.encrypted_key_area.error;
+        return result;
+    }
+
     // La cabecera completa ya esta descifrada.
     // Reutilizamos el mismo buffer para inspeccionar los FS Headers.
     result.fs_headers = InspectNcaFsHeaders(

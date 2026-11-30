@@ -6,8 +6,8 @@ bool NcaSectionReader::Open(
     FileReader& reader,
     std::uint64_t nca_offset,
     std::uint64_t nca_size,
-    const NcaSection& section
-) {
+    const NcaSection& section,
+    std::uint8_t section_index) {
     Close();
 
     if (!reader.IsOpen() || !section.present || section.size == 0) {
@@ -27,7 +27,9 @@ bool NcaSectionReader::Open(
     }
 
     absolute_offset_ = nca_offset + section.offset;
+    nca_offset_in_nca_ = section.offset;
     size_ = section.size;
+    section_index_ = section_index;
     reader_ = &reader;
 
     return true;
@@ -36,7 +38,9 @@ bool NcaSectionReader::Open(
 void NcaSectionReader::Close() {
     reader_ = nullptr;
     absolute_offset_ = 0;
+    nca_offset_in_nca_ = 0;
     size_ = 0;
+    section_index_ = 0xFF;
 }
 
 bool NcaSectionReader::IsOpen() const {
@@ -45,6 +49,14 @@ bool NcaSectionReader::IsOpen() const {
 
 std::uint64_t NcaSectionReader::Size() const {
     return IsOpen() ? size_ : 0;
+}
+
+std::uint8_t NcaSectionReader::SectionIndex() const {
+    return IsOpen() ? section_index_ : 0xFF;
+}
+
+std::uint64_t NcaSectionReader::NcaOffsetInNca() const {
+    return IsOpen() ? nca_offset_in_nca_ : 0;
 }
 
 bool NcaSectionReader::Read(

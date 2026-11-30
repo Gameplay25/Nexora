@@ -107,6 +107,31 @@ bool MemoryManager::Read32(
     return false;
 }
 
+bool MemoryManager::Fetch32(
+    std::uint64_t address,
+    std::uint32_t& instruction
+) const {
+    if ((address & 3U) != 0 ||
+        !map_.CheckAccess(address, 4, MemoryPermission::Execute)) {
+        return false;
+    }
+
+    for (const auto& region : storage_) {
+        if (address < region.base_address) {
+            continue;
+        }
+
+        const auto offset = address - region.base_address;
+
+        if (offset <= region.memory->Size() &&
+            region.memory->Size() - offset >= 4) {
+            return region.memory->Read32(offset, instruction);
+        }
+    }
+
+    return false;
+}
+
 bool MemoryManager::Write32(
     std::uint64_t address, std::uint32_t value
 ) {

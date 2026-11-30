@@ -17,6 +17,11 @@ public:
     FileReader& operator=(const FileReader&) = delete;
 
     bool Open(const std::string& path);
+
+    // Duplica un descriptor POSIX seekable. El llamador conserva
+    // la propiedad del descriptor original.
+    bool OpenFd(int descriptor);
+
     void Close();
 
     bool IsOpen() const;
@@ -36,6 +41,7 @@ public:
 
 private:
     std::ifstream file_;
+    int fd_ = -1;
     std::uint64_t file_size_ = 0;
 };
 

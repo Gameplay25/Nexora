@@ -25,21 +25,29 @@ bool WriteKeyFile(const std::string& content) {
     return file.good();
 }
 
-bool RunValidKeyTest(KeyManager& manager) {
-    const std::string key(64, 'A');
+bool Report(bool passed, const char* name) {
+    std::cout << (passed ? "OK: " : "FALLO: ")
+              << name << '\n';
+    return passed;
+}
 
-    if (!WriteKeyFile("header_key = " + key + "\n")) {
-        return false;
-    }
+bool TestHeaderKey(KeyManager& manager) {
+    const bool written = WriteKeyFile(
+        "header_key = " + std::string(64, 'A') + "\n"
+    );
+
+    if (!written) return false;
 
     const bool loaded = manager.Load(TestFile.string());
+    const NcaHeaderKey* key = manager.GetHeaderKey();
 
-    const NcaHeaderKey* result = manager.GetHeaderKey();
-
-    bool correct = loaded && manager.IsLoaded() && result != nullptr;
+    bool correct = loaded &&
+                   manager.IsLoaded() &&
+                   manager.HasHeaderKey() &&
+                   key != nullptr;
 
     if (correct) {
-        for (std::uint8_t byte : *result) {
+        for (std::uint8_t byte : *key) {
             if (byte != 0xAA) {
                 correct = false;
                 break;
@@ -47,80 +55,185 @@ bool RunValidKeyTest(KeyManager& manager) {
         }
     }
 
-    std::cout << (correct ? "OK: " : "FALLO: ")
-              << "carga de clave valida\n";
-
-    return correct;
+    return Report(correct, "carga y lectura de header_key");
 }
 
-bool RunInvalidLengthTest(KeyManager& manager) {
-    WriteKeyFile("header_key=" + std::string(62, 'A') + "\n");
+bool TestMultipleKeys(KeyManager& manager) {
+    const bool written = WriteKeyFile(
+        "header_key=" + std::string(64, 'A') + "\n" +
+        "master_key_00=" + std::string(32, '1') + "\n" +
+        "master_key_01=" + std::string(32, '2') + "\n" +
+        "aes_kek_generation_source=" + std::string(32, '3') + "\n" +
+        "aes_key_generation_source=" + std::string(32, '4') + "\n" +
+        "nca_key_area_key_application_source=" +
+            std::string(32, '5') + "\n"
+    );
+
+    if (!written) return false;
 
     const bool loaded = manager.Load(TestFile.string());
 
-    const bool passed =
-        !loaded &&
-        !manager.IsLoaded() &&
-        manager.GetHeaderKey() == nullptr;
+    const NcaAes128Key* master0 = manager.GetMasterKey(0);
+    const NcaAes128Key* master1 = manager.GetMasterKey(1);
+    const NcaAes128Key* source =
+        manager.GetKey("aes_kek_generation_source");
 
-    std::cout << (passed ? "OK: " : "FALLO: ")
-              << "rechazo de longitud incorrecta\n";
+    bool correct = loaded &&
+                   manager.IsLoaded() &&
+                   manager.HasHeaderKey() &&
+                   manager.KeyCount() == 5 &&
+                   master0 != nullptr &&
+                   master1 != nullptr &&
+                   source != nullptr;
 
-    return passed;
+    if (correct) {
+        correct = (*master0)[0] == 0x11 &&
+                  (*master1)[0] == 0x22 &&
+                  (*source)[0] == 0x33;
+    }
+
+    return Report(correct, "carga simultanea de multiples claves");
 }
 
-bool RunInvalidHexTest(KeyManager& manager) {
-    std::string key(64, 'A');
-    key[20] = 'Z';
+bool TestWithoutHeaderKey(KeyManager& manager) {
+    const bool written = WriteKeyFile(
+        "master_key_02=" + std::string(32, 'B') + "\n"
+    );
 
-    WriteKeyFile("header_key=" + key + "\n");
+    if (!written) return false;
 
     const bool loaded = manager.Load(TestFile.string());
 
-    const bool passed =
-        !loaded &&
-        !manager.IsLoaded() &&
-        manager.GetHeaderKey() == nullptr;
+    const bool passed = loaded &&
+                        manager.IsLoaded() &&
+                        !manager.HasHeaderKey() &&
+                        manager.GetHeaderKey() == nullptr &&
+                        manager.GetMasterKey(2) != nullptr;
 
-    std::cout << (passed ? "OK: " : "FALLO: ")
-              << "rechazo de hexadecimal invalido\n";
-
-    return passed;
+    return Report(passed, "carga de claves auxiliares sin header_key");
 }
 
-bool RunMissingKeyTest(KeyManager& manager) {
-    WriteKeyFile("other_key=" + std::string(64, 'A') + "\n");
+bool TestInvalidLength(KeyManager& manager) {
+    WriteKeyFile(
+        "header_key=" + std::string(62, 'A') + "\n"
+    );
 
     const bool loaded = manager.Load(TestFile.string());
 
-    const bool passed =
-        !loaded &&
-        !manager.IsLoaded() &&
-        manager.GetHeaderKey() == nullptr;
-
-    std::cout << (passed ? "OK: " : "FALLO: ")
-              << "rechazo de clave ausente\n";
-
-    return passed;
+    return Report(
+        !loaded && !manager.IsLoaded() &&
+        manager.GetHeaderKey() == nullptr,
+        "rechazo de longitud incorrecta"
+    );
 }
 
-bool RunClearTest(KeyManager& manager) {
-    WriteKeyFile("header_key=" + std::string(64, 'A') + "\n");
+bool TestInvalidHex(KeyManager& manager) {
+    std::string key(32, 'A');
+    key[12] = 'Z';
+
+    WriteKeyFile("master_key_03=" + key + "\n");
+
+    const bool loaded = manager.Load(TestFile.string());
+
+    return Report(
+        !loaded && !manager.IsLoaded() &&
+        !manager.HasKey("master_key_03"),
+        "rechazo de hexadecimal invalido"
+    );
+}
+
+bool TestDuplicateKey(KeyManager& manager) {
+    WriteKeyFile(
+        "master_key_00=" + std::string(32, 'A') + "\n" +
+        "master_key_00=" + std::string(32, 'B') + "\n"
+    );
+
+    const bool loaded = manager.Load(TestFile.string());
+
+    return Report(
+        !loaded && !manager.IsLoaded(),
+        "rechazo de claves duplicadas"
+    );
+}
+
+bool TestDuplicateHeader(KeyManager& manager) {
+    WriteKeyFile(
+        "header_key=" + std::string(64, 'A') + "\n" +
+        "header_key=" + std::string(64, 'B') + "\n"
+    );
+
+    const bool loaded = manager.Load(TestFile.string());
+
+    return Report(
+        !loaded && !manager.IsLoaded(),
+        "rechazo de header_key duplicada"
+    );
+}
+
+bool TestUnknownKeys(KeyManager& manager) {
+    WriteKeyFile(
+        "clave_desconocida=" + std::string(32, 'A') + "\n" +
+        "master_key_04=" + std::string(32, 'C') + "\n"
+    );
+
+    const bool loaded = manager.Load(TestFile.string());
+
+    return Report(
+        loaded &&
+        manager.IsLoaded() &&
+        manager.GetMasterKey(4) != nullptr &&
+        manager.KeyCount() == 1,
+        "ignoracion de claves desconocidas"
+    );
+}
+
+bool TestComments(KeyManager& manager) {
+    WriteKeyFile(
+        "# comentario\n"
+        "; comentario de archivo\n"
+        "master_key_05=" + std::string(32, 'D') +
+            " # comentario final\n"
+    );
+
+    const bool loaded = manager.Load(TestFile.string());
+
+    return Report(
+        loaded && manager.GetMasterKey(5) != nullptr,
+        "soporte de comentarios"
+    );
+}
+
+bool TestClear(KeyManager& manager) {
+    WriteKeyFile(
+        "header_key=" + std::string(64, 'A') + "\n" +
+        "master_key_00=" + std::string(32, 'B') + "\n"
+    );
 
     if (!manager.Load(TestFile.string())) {
-        return false;
+        return Report(false, "limpieza de claves");
     }
 
     manager.Clear();
 
-    const bool passed =
+    return Report(
         !manager.IsLoaded() &&
-        manager.GetHeaderKey() == nullptr;
+        !manager.HasHeaderKey() &&
+        manager.GetHeaderKey() == nullptr &&
+        manager.GetMasterKey(0) == nullptr &&
+        manager.KeyCount() == 0,
+        "limpieza de claves"
+    );
+}
 
-    std::cout << (passed ? "OK: " : "FALLO: ")
-              << "limpieza de claves\n";
+bool TestMissingFile(KeyManager& manager) {
+    const bool loaded = manager.Load(
+        (TestFile.string() + ".missing")
+    );
 
-    return passed;
+    return Report(
+        !loaded && !manager.IsLoaded(),
+        "rechazo de archivo inexistente"
+    );
 }
 
 } // namespace
@@ -129,11 +242,17 @@ int main() {
     KeyManager manager;
     bool passed = true;
 
-    passed &= RunValidKeyTest(manager);
-    passed &= RunInvalidLengthTest(manager);
-    passed &= RunInvalidHexTest(manager);
-    passed &= RunMissingKeyTest(manager);
-    passed &= RunClearTest(manager);
+    passed &= TestHeaderKey(manager);
+    passed &= TestMultipleKeys(manager);
+    passed &= TestWithoutHeaderKey(manager);
+    passed &= TestInvalidLength(manager);
+    passed &= TestInvalidHex(manager);
+    passed &= TestDuplicateKey(manager);
+    passed &= TestDuplicateHeader(manager);
+    passed &= TestUnknownKeys(manager);
+    passed &= TestComments(manager);
+    passed &= TestClear(manager);
+    passed &= TestMissingFile(manager);
 
     manager.Clear();
 
