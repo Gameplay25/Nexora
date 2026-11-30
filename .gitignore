@@ -1,10 +1,59 @@
+# Build output
 build/
 cmake-build-*/
 .cache/
+.gradle/
+**/.gradle/
+**/build/
+out/
+dist/
 *.o
 *.a
 *.so
 *.apk
 *.aab
+*.apks
 *.log
 .DS_Store
+
+# Android / IDE local state
+local.properties
+*.iml
+.idea/
+.vscode/
+.externalNativeBuild/
+.cxx/
+
+# Signing material and credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.der
+.env
+.env.*
+!.env.example
+*credentials*
+*secrets*
+*token*
+*password*
+*passwd*
+
+# Nintendo keys, firmware, and game content
+prod.keys
+title.keys
+*.xci
+*.nsp
+*.nca
+*.nro
+*.romfs
+*.xci.*
+*.nsp.*
+*.nca.*
+
+# Temporary/editor files
+*.swp
+*.swo
+*~
