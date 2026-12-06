@@ -1,12 +1,19 @@
 # NEXORA
 
-**NEXORA is an experimental Nintendo Switch emulator project for Android.** It is under active development. It is not a finished emulator, and compatibility, performance, stability, and game boot support are not guaranteed.
+**NEXORA is an experimental, independent Nintendo Switch emulator project for Android.** It is under active development. It is not a finished emulator, and compatibility, performance, stability, and game boot support are not guaranteed.
 
-The project is being developed with a narrow hardware target in mind: Android devices using Qualcomm Snapdragon platforms, with early optimization work focused on Snapdragon 8 Gen 1 / Adreno 730. This is a development target, not a promise that the current builds run commercial games.
+## Editions
+
+NEXORA is organized into two separate repositories and development channels:
+
+- **NEXORA NORMAL** ([this public repository](https://github.com/Gameplay25/Nexora)): the universal, public edition. Its long-term goal is broad Android device compatibility.
+- **NEXORA PRO** ([private repository](https://github.com/Gameplay25/Nexora-Pro)): a private edition reserved for Snapdragon 8 Gen 1 / Adreno 730 devices and its device-specific optimizations.
+
+Until NEXORA can execute games reliably, portable emulator-core improvements may be shared between the editions. Hardware-specific GPU/Vulkan work, Adreno tuning, private diagnostics, and PRO-only compiler optimizations must remain outside this public repository. See [Edition Boundaries](docs/EDITION_BOUNDARIES.md).
 
 ## Project status
 
-NEXORA is currently in its foundational implementation stage. Work in the repository includes:
+NEXORA is in its foundational implementation stage. The public source currently contains work in areas including:
 
 - CPU state, instruction decoding, an interpreter, and experimental Native Code Execution (NCE) components.
 - Memory management, virtual memory, allocation, and page-table foundations.
@@ -15,7 +22,11 @@ NEXORA is currently in its foundational implementation stage. Work in the reposi
 - RomFS structures, metadata/tree/file readers, and IVFC integrity-related components.
 - An early Android interface and native JNI integration for file inspection and diagnostics.
 
-These components are not equivalent to a complete emulation pipeline. GPU emulation, operating-system services, audio, input, game compatibility, and many other systems remain incomplete or experimental.
+The active development workspace has progressed beyond the current public repository snapshot. Recent local work includes CNMT-driven program selection, NSO parsing and memory-image construction, multi-module memory mapping, and experimental dynamic relocation/linking. These changes are **not yet represented as merged source code in this public repository** and must be reviewed, classified, ported, and tested before being published here.
+
+These components are not equivalent to a complete emulation pipeline. GPU emulation, operating-system services, audio, input, game compatibility, and many other systems remain incomplete or experimental. No game is currently claimed to boot or run correctly.
+
+For the detailed snapshot and limitations, see [Development Status (2026-12-06)](docs/DEVELOPMENT_STATUS_2026-12-06.md).
 
 ## Downloads
 
@@ -34,14 +45,15 @@ Do not treat an experimental APK as a stable release. Back up important data bef
 
 - **Releases:** [Download APKs and read version notes](https://github.com/Gameplay25/Nexora/releases)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
-- **Roadmap and design:** These documents will be added as the project documentation is synchronized from the development workspace.
+- **Edition boundaries:** [docs/EDITION_BOUNDARIES.md](docs/EDITION_BOUNDARIES.md)
+- **Development status:** [docs/DEVELOPMENT_STATUS_2026-12-06.md](docs/DEVELOPMENT_STATUS_2026-12-06.md)
 - **Issues:** Use GitHub Issues to report reproducible bugs or request project improvements.
 
 When reporting a problem, include the NEXORA version, device model, Android version, SoC/GPU, steps to reproduce, and logs with personal data and encryption keys removed.
 
 ## Legal and user-provided files
 
-NEXORA does not distribute Nintendo games, game images, firmware, title keys, prod.keys, or copyrighted game content. Users are responsible for ensuring that any files they use are obtained and used lawfully in their jurisdiction. Never upload keys, firmware, game dumps, personal data, signing keys, passwords, or other secrets to this repository or its issue tracker.
+NEXORA does not distribute Nintendo games, game images, game updates, firmware, title keys, prod.keys, or copyrighted game content. Users are responsible for ensuring that any files they use are obtained and used lawfully in their jurisdiction. Never upload keys, firmware, game dumps, personal data, signing keys, passwords, or other secrets to this repository or its issue tracker.
 
 ## Development disclaimer
 
