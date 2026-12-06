@@ -4,8 +4,9 @@ All notable changes to NEXORA releases are documented here. Release notes should
 
 ## Unreleased
 
-- Preparing a public development repository and a consistent APK release process.
-- Synchronizing project documentation and release metadata from the primary development workspace.
+- Clarified the public NORMAL and private PRO edition boundaries.
+- Added a development status snapshot documenting the current implementation stage and outstanding validation work.
+- The recent local development changes have not yet been synchronized into this public repository as source code.
 - No new APK is published by this entry.
 
 ## 0.2.3-diagnostics-r1
